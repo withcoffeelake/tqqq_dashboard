@@ -633,6 +633,10 @@
       outline: none;
     }
 
+    input.krw-comma-input {
+      font-variant-numeric: tabular-nums;
+    }
+
     input:focus, select:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
@@ -1052,7 +1056,12 @@
 
               <div class="field">
                 <label>투자 원금 (원) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="principal" step="10000" />
+                <input type="text" inputmode="numeric" class="krw-comma-input" data-field="principal" data-krw-field="principal" />
+              </div>
+
+              <div class="field">
+                <label>보유 현금 (원) <span class="tag-edit">입력</span></label>
+                <input type="text" inputmode="numeric" class="krw-comma-input" data-field="cash" data-krw-field="cash" />
               </div>
 
               <div class="field">
@@ -1245,7 +1254,12 @@
 
               <div class="field">
                 <label>투자 원금 (원) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="principal" step="10000" />
+                <input type="text" inputmode="numeric" class="krw-comma-input" data-field="principal" data-krw-field="principal" />
+              </div>
+
+              <div class="field">
+                <label>가용 현금 (원) <span class="tag-edit">입력</span></label>
+                <input type="text" inputmode="numeric" class="krw-comma-input" data-field="cash" data-krw-field="cash" />
               </div>
 
               <div class="field">
@@ -1396,7 +1410,7 @@
             <div class="form-grid-2" style="margin-bottom:10px;">
               <div class="field">
                 <label for="in-next-cash">익일 반영 예정 매도대금(원) <span class="tag-edit">입력</span></label>
-                <input type="number" id="in-next-cash" min="0" step="1000" />
+                <input type="text" inputmode="numeric" class="krw-comma-input" id="in-next-cash" data-krw-field="nextDayCash" />
               </div>
               <div class="field">
                 <label for="in-avg-cost">이동평균 매입단가($) <span class="tag-edit">이동평균</span></label>
@@ -1458,15 +1472,15 @@
           <div class="form-grid-3" style="margin-bottom:10px;">
             <div class="field">
               <label for="in-realized">누적 실현손익 (원) <span class="tag-edit">원장</span></label>
-              <input type="number" id="in-realized" step="1000" />
+              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-realized" data-krw-field="realizedPnl" />
             </div>
             <div class="field">
               <label for="in-trade-fees">누적 매매수수료 (원) <span class="tag-edit">원장</span></label>
-              <input type="number" id="in-trade-fees" step="100" min="0" />
+              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-trade-fees" data-krw-field="tradeFees" />
             </div>
             <div class="field">
               <label for="in-fx-fees">누적 환전비용 (원) <span class="tag-edit">원장</span></label>
-              <input type="number" id="in-fx-fees" step="100" min="0" />
+              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-fx-fees" data-krw-field="fxFees" />
             </div>
           </div>
 
@@ -1724,6 +1738,36 @@
 
       function fmtUsd(n) {
         return `$${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      function formatKrwCommaInput(rawVal, allowNegative) {
+        const str = String(rawVal ?? '');
+        const isNeg = allowNegative && str.trim().startsWith('-');
+        const digitsOnly = str.replace(/[^0-9]/g, '');
+        if (!digitsOnly) return isNeg ? '-' : '';
+        const formatted = Number(digitsOnly).toLocaleString('ko-KR');
+        return isNeg ? `-${formatted}` : formatted;
+      }
+
+      function parseKrwCommaInput(rawVal, allowNegative) {
+        const str = String(rawVal ?? '').trim();
+        if (!str || str === '-') return 0;
+        const isNeg = allowNegative && str.startsWith('-');
+        const digitsOnly = str.replace(/[^0-9]/g, '');
+        if (!digitsOnly) return 0;
+        const parsed = Number(digitsOnly);
+        if (!Number.isFinite(parsed)) return 0;
+        return isNeg ? -parsed : parsed;
+      }
+
+      function setAllKrwInputs(key, value, allowNegative) {
+        const num = Math.round(numOr(value, 0));
+        const text = num === 0 && String(value) === '0' ? '0' : (num !== 0 ? (num < 0 && allowNegative ? `-${Math.abs(num).toLocaleString('ko-KR')}` : num.toLocaleString('ko-KR')) : '0');
+        document.querySelectorAll(`[data-krw-field="${key}"]`).forEach((el) => {
+          if (document.activeElement !== el) {
+            el.value = text;
+          }
+        });
       }
 
       function showToast(msg) {
@@ -2085,28 +2129,28 @@
           }
 
           const calcInd = computeIndicatorsFromCloses(closesNewestFirst);
-          state.price = calcInd.price;
-          state.prevClose = calcInd.prevClose;
-          state.prev2Close = calcInd.prev2Close;
-          state.bbUp = calcInd.bbUp;
-          state.bbLo = calcInd.bbLo;
-          state.ma50 = calcInd.ma50;
-          state.ma200 = calcInd.ma200;
-          state.rsi = calcInd.rsi;
-          if (fetchedFx && fetchedFx > 500) state.fx = fetchedFx;
+          state.price = Number(calcInd.price);
+          state.prevClose = Number(calcInd.prevClose);
+          state.prev2Close = Number(calcInd.prev2Close);
+          state.bbUp = Number(calcInd.bbUp);
+          state.bbLo = Number(calcInd.bbLo);
+          state.ma50 = Number(calcInd.ma50);
+          state.ma200 = Number(calcInd.ma200);
+          state.rsi = Number(calcInd.rsi);
+          if (fetchedFx && fetchedFx > 500) state.fx = Number(fetchedFx);
 
-          state.apiStatusText = `${symbol} 완료 (거래일 ${usedDate} · ${getNowTime()})`;
+          state.apiStatusText = `${symbol} 완료 (거래일 ${usedDate} · 현재가 $${state.price.toFixed(2)} · 전일 $${state.prevClose.toFixed(2)})`;
           syncInputsFromState();
           saveState(false);
           render(true);
-          showToast(`${symbol} (${usedDate} 종가 기준) 시세 및 보조지표 자동 반영 완료`);
+          showToast(`${symbol} (${usedDate}) 현재가 $${state.price.toFixed(2)} · 전일종가 $${state.prevClose.toFixed(2)} 반영 완료`);
           return true;
         } catch (err) {
           const msg = err && err.message ? err.message : '조회 실패';
-          state.apiStatusText = `미리보기/오프라인 기준 유지 (${msg})`;
+          state.apiStatusText = `시세 서버 응답 제한 (${msg}) · 현재값 유지`;
           if (statusEl) statusEl.value = state.apiStatusText;
           if (!silentOnFail) {
-            showToast('현재 미리보기 값 기준으로 계산 중입니다. (수동 입력 및 시세조회 가능)');
+            showToast('외부 시세 서버 응답이 지연/차단되어 현재가·전일종가가 기존 값으로 유지됩니다.');
           }
           return false;
         }
@@ -2298,7 +2342,8 @@
           }
 
           const textFields = ['customTicker'];
-          const numFields = ['principal', 'cash', 'shares', 'price', 'prevClose', 'prev2Close', 'fx', 'rsi', 'bbUp', 'bbLo', 'ma50', 'ma200'];
+          const krwFields = ['principal', 'cash'];
+          const numFields = ['shares', 'price', 'prevClose', 'prev2Close', 'fx', 'rsi', 'bbUp', 'bbLo', 'ma50', 'ma200'];
 
           document.querySelectorAll('[data-field="ticker"]').forEach((el) => {
             el.value = state.ticker || 'TQQQ';
@@ -2311,17 +2356,20 @@
               el.value = state[f] || '';
             });
           });
+          krwFields.forEach((f) => {
+            setAllKrwInputs(f, state[f], false);
+          });
           numFields.forEach((f) => {
             document.querySelectorAll(`[data-field="${f}"]`).forEach((el) => {
               el.value = state[f];
             });
           });
 
-          document.getElementById('in-next-cash').value = state.nextDayCash;
+          setAllKrwInputs('nextDayCash', state.nextDayCash, false);
           document.getElementById('in-avg-cost').value = state.avgCost;
-          document.getElementById('in-realized').value = state.realizedPnl;
-          document.getElementById('in-trade-fees').value = state.tradeFees;
-          document.getElementById('in-fx-fees').value = state.fxFees;
+          setAllKrwInputs('realizedPnl', state.realizedPnl, true);
+          setAllKrwInputs('tradeFees', state.tradeFees, false);
+          setAllKrwInputs('fxFees', state.fxFees, false);
 
           document.getElementById('in-sold-today').checked = Boolean(state.soldToday);
           document.getElementById('in-pending-sell').checked = Boolean(state.hasUnfilledSell);
@@ -2989,32 +3037,7 @@
           });
         }
 
-        const apiKeyEl = document.getElementById('in-api-key');
-        if (apiKeyEl) {
-          apiKeyEl.addEventListener('input', (e) => {
-            state.apiKey = e.target.value.trim();
-            state.apiStatusText = state.apiProvider === 'NOKEY'
-              ? '무료 자동조회 준비됨 (API 키 불필요)'
-              : (state.apiKey ? 'API 키 입력됨 ([🔄 시세조회] 가능)' : 'API 키 미입력 시 무료 자동조회로 대체');
-            const statEl = document.getElementById('ro-api-status');
-            if (statEl) statEl.value = state.apiStatusText;
-            saveState(false);
-          });
-        }
-
-        document.getElementById('tab-simple').addEventListener('click', () => {
-          state.activeTab = 'simple';
-          saveState(false);
-          render(false);
-        });
-
-        document.getElementById('tab-detail').addEventListener('click', () => {
-          state.activeTab = 'detail';
-          saveState(false);
-          render(false);
-        });
-
-        const syncedNumFields = ['principal', 'cash', 'shares', 'price', 'prevClose', 'prev2Close', 'fx', 'rsi', 'bbUp', 'bbLo', 'ma50', 'ma200'];
+        const syncedNumFields = ['shares', 'price', 'prevClose', 'prev2Close', 'fx', 'rsi', 'bbUp', 'bbLo', 'ma50', 'ma200'];
         syncedNumFields.forEach((key) => {
           document.querySelectorAll(`[data-field="${key}"]`).forEach((el) => {
             el.addEventListener('input', (e) => {
@@ -3023,6 +3046,31 @@
               document.querySelectorAll(`[data-field="${key}"]`).forEach((other) => {
                 if (other !== e.target) other.value = e.target.value;
               });
+              saveState(false);
+              render(true);
+            });
+          });
+        });
+
+        ['principal', 'cash'].forEach((key) => {
+          document.querySelectorAll(`[data-krw-field="${key}"]`).forEach((el) => {
+            el.addEventListener('input', (e) => {
+              const formatted = formatKrwCommaInput(e.target.value, false);
+              e.target.value = formatted;
+              const numVal = parseKrwCommaInput(formatted, false);
+              state[key] = numVal;
+              document.querySelectorAll(`[data-krw-field="${key}"]`).forEach((other) => {
+                if (other !== e.target && document.activeElement !== other) {
+                  other.value = formatted;
+                }
+              });
+              saveState(false);
+              render(true);
+            });
+            el.addEventListener('blur', (e) => {
+              const numVal = parseKrwCommaInput(e.target.value, false);
+              state[key] = numVal;
+              e.target.value = numVal.toLocaleString('ko-KR');
               saveState(false);
               render(true);
             });
@@ -3058,11 +3106,7 @@
         });
 
         const detailOnlyBindings = [
-          ['in-next-cash', 'nextDayCash'],
           ['in-avg-cost', 'avgCost'],
-          ['in-realized', 'realizedPnl'],
-          ['in-trade-fees', 'tradeFees'],
-          ['in-fx-fees', 'fxFees'],
           ['in-target-stock', 'targetStockPct'],
           ['in-min-cash', 'minCashPct'],
           ['in-oversold-cash', 'oversoldCashPct'],
@@ -3075,6 +3119,32 @@
           el.addEventListener('input', (e) => {
             const val = parseFloat(e.target.value);
             state[key] = Number.isNaN(val) ? 0 : val;
+            saveState(false);
+            render(true);
+          });
+        });
+
+        const detailKrwBindings = [
+          ['in-next-cash', 'nextDayCash', false],
+          ['in-realized', 'realizedPnl', true],
+          ['in-trade-fees', 'tradeFees', false],
+          ['in-fx-fees', 'fxFees', false]
+        ];
+
+        detailKrwBindings.forEach(([id, key, allowNeg]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('input', (e) => {
+            const formatted = formatKrwCommaInput(e.target.value, allowNeg);
+            e.target.value = formatted;
+            state[key] = parseKrwCommaInput(formatted, allowNeg);
+            saveState(false);
+            render(true);
+          });
+          el.addEventListener('blur', (e) => {
+            const numVal = parseKrwCommaInput(e.target.value, allowNeg);
+            state[key] = numVal;
+            e.target.value = allowNeg && numVal < 0 ? `-${Math.abs(numVal).toLocaleString('ko-KR')}` : numVal.toLocaleString('ko-KR');
             saveState(false);
             render(true);
           });
