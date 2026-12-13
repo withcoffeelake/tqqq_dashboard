@@ -1,771 +1,8 @@
 <!DOCTYPE html>
-<html lang="ko"><head><script data-bard-client-injected="true">
-  document.addEventListener('input', (event) => {
-    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
-      const clonedDoc = document.cloneNode(true);
-      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
-      injectedScripts.forEach(el => el.remove());
-      window.parent.postMessage({
-        type: 'inlineEdit',
-        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
-      }, '*');
-    }
-  });
-</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const SCROLL_KEYS = new Set([
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
-  ]);
-  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
-
-  function isTextEntryTarget(target) {
-    if (!target) return false;
-    const tagName = target.tagName;
-    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' || target.isContentEditable === true;
-  }
-
-  // An element absorbs the key only if it both overflows on the axis being
-  // scrolled and is configured to scroll on that axis. The cheap dimension
-  // test runs first because getComputedStyle forces a style recalc, and this
-  // runs on every keypress. Each axis is read from its own longhand: the
-  // 'overflow' shorthand serializes as two values when the axes differ, which
-  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
-  function canScroll(node, horizontal) {
-    const overflows = horizontal ? node.scrollWidth > node.clientWidth
-                                 : node.scrollHeight > node.clientHeight;
-    if (!overflows) return false;
-    const style = window.getComputedStyle(node);
-    const overflow = horizontal ? style.overflowX : style.overflowY;
-    return overflow === 'auto' || overflow === 'scroll';
-  }
-
-  // Walks up from the event target so nested scrollers keep their behavior.
-  // <body> is included because pages that pin the root height make it the
-  // scroll container.
-  function hasScrollableAncestor(target, horizontal) {
-    let node = target;
-    while (node && node !== document.documentElement) {
-      if (canScroll(node, horizontal)) return true;
-      node = node.parentElement;
-    }
-    return false;
-  }
-
-  function rootCanScroll(horizontal) {
-    const scroller = document.scrollingElement || document.documentElement;
-    if (!scroller) return false;
-    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
-    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
-                      : scroller.scrollHeight > window.innerHeight + 1;
-  }
-
-  window.addEventListener('keydown', function(event) {
-    if (!SCROLL_KEYS.has(event.key)) return;
-    if (event.defaultPrevented) return;
-    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
-    // reserved for shortcuts, so none of them are scroll intent.
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
-
-    const target = event.target;
-    if (isTextEntryTarget(target)) return;
-
-    // Anything that can still absorb the scroll gets to keep it.
-    const horizontal = HORIZONTAL_KEYS.has(event.key);
-    if (rootCanScroll(horizontal)) return;
-    if (hasScrollableAncestor(target, horizontal)) return;
-
-    event.preventDefault();
-  }, {capture: true, passive: false});
-})();</script><script data-bard-client-injected="true">
-let realOriginalGetUserMedia = null;
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-}
-
-(function() {
-  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
-    try {
-      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
-        get: function() {
-          return undefined; // Or throw an error
-        },
-        configurable: false
-      });
-    } catch (error) {
-      console.error("Error defining prototype getter:", error);
-    }
-  }
-})();
-
-(function() {
-  const pendingMediaResolvers = {};
-  let nextMediaPromiseId = 0;
-
-  function requestMediaPermissions(constraints) {
-    const mediaPromiseId = nextMediaPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingMediaResolvers[mediaPromiseId] = (granted) => {
-        delete pendingMediaResolvers[mediaPromiseId];
-        resolve(granted);
-      };
-    });
-
-    window.parent.postMessage({
-      type: 'requestMediaPermission',
-      constraints: constraints,
-      promiseId: mediaPromiseId,
-    }, '*');
-
-    return promise;
-  }
-
-  let originalGetUserMedia = realOriginalGetUserMedia;
-
-  function interceptGetUserMedia() {
-    if (navigator.mediaDevices) {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: function(constraints) {
-          return requestMediaPermissions(constraints).then((granted) => {
-            if (granted) {
-              if (originalGetUserMedia) {
-                return originalGetUserMedia(constraints);
-              } else {
-                throw new Error("Original getUserMedia not available.");
-              }
-            } else {
-              throw new DOMException('Permission denied', 'NotAllowedError');
-            }
-          });
-        },
-        writable: false,
-        configurable: false
-      });
-    }
-  }
-
-  interceptGetUserMedia();
-
-  const observer = new MutationObserver(function(mutationsList, observer) {
-    for (const mutation of mutationsList) {
-      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'childList' && mutation.addedNodes) {
-        mutation.addedNodes.forEach(node => {
-          if (node === navigator.mediaDevices) {
-            interceptGetUserMedia();
-          }
-        });
-      }
-    }
-  });
-
-  function interceptSpeechRecognition() {
-    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-      return;
-    }
-
-    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    const SpeechRecognitionWrapper = function(...args) {
-      const recognizer = new OriginalSpeechRecognition(...args);
-      const originalStart = recognizer.start.bind(recognizer);
-
-      recognizer.start = function() {
-        requestMediaPermissions({ audio: true }).then(granted => {
-          if (granted) {
-            originalStart();
-          } else {
-            const errorEvent = new SpeechRecognitionErrorEvent('error');
-            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
-            recognizer.dispatchEvent(errorEvent);
-          }
-        });
-      };
-
-      return recognizer;
-    };
-
-    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
-    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
-
-    if (window.SpeechRecognition) {
-      window.SpeechRecognition = SpeechRecognitionWrapper;
-    }
-    if (window.webkitSpeechRecognition) {
-      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
-    }
-  }
-
-  interceptSpeechRecognition();
-
-  window.addEventListener('message', function(event) {
-    if (event.data) {
-      if (event.data.type === 'resolveMediaPermission') {
-        const { promiseId, granted } = event.data;
-        if (pendingMediaResolvers[promiseId]) {
-          pendingMediaResolvers[promiseId](granted);
-        }
-      }
-    }
-  });
-
-})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
-function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
-
- Copyright The Closure Library Authors.
- SPDX-License-Identifier: Apache-2.0
-*/
-function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
-let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
-null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
-G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
-16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
-(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
-(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
-url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
-</script><script data-bard-client-injected="true">((function(modelInformation) {
-  const originalFetch = window.fetch;
-  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
-  let googleLlmBaseApiUrls = [
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
-  ];
-  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-    );
-  });
-  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-
-  const pendingFetchResolvers = {};
-  let nextPromiseId = 0;
-
-  function handleStringInput(input, optionsArgument) {
-    const actualUrl = input;
-    const fetchCallArgs = [actualUrl, optionsArgument];
-    const effectiveOptions = optionsArgument || {};
-    const bodyForApiKeyCheck = effectiveOptions.body;
-    const bodyForPostMessage = effectiveOptions.body;
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  function handleRequestInput(input, optionsArgument) {
-    const actualUrl = input.url;
-    const fetchCallArgs = [input, optionsArgument];
-    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (optionsArgument) {
-      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
-      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
-      if ('body' in optionsArgument) {
-        bodyForApiKeyCheck = optionsArgument.body;
-        bodyForPostMessage = optionsArgument.body;
-      } else {
-        bodyForApiKeyCheck = undefined;
-        bodyForPostMessage = input.body;
-      }
-    } else {
-      bodyForApiKeyCheck = undefined;
-      bodyForPostMessage = input.body;
-    }
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  window.fetch = function(input, optionsArgument) {
-    let actualUrl;
-    let fetchCallArgs;
-    let effectiveOptions = {};
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (typeof input === 'string') {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
-    } else if (input instanceof Request) {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
-    } else {
-      return originalFetch.apply(window, [input, optionsArgument]);
-    }
-
-    effectiveOptions.method = effectiveOptions.method || 'GET';
-    if (!effectiveOptions.headers) {
-      effectiveOptions.headers = new Headers();
-    }
-
-
-    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
-      let apiKeyIsNull = true;
-
-      const regex = new RegExp("models/([^:]+)");
-      const modelNameMatch = actualUrl.match(regex);
-      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
-
-
-      try {
-        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
-        const apiKeyParam = urlObject.searchParams.get('key');
-        if (apiKeyParam) {
-          apiKeyIsNull = false;
-        }
-      } catch (e) {
-        // Continue checks even if URL parsing fails
-      }
-
-      if (apiKeyIsNull && effectiveOptions.headers) {
-        const h = new Headers(effectiveOptions.headers);
-        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
-        if (apiKeyHeaderValue) {
-          apiKeyIsNull = false;
-          return originalFetch.apply(window, fetchCallArgs);
-        }
-      }
-
-      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
-        try {
-          const bodyData = JSON.parse(bodyForApiKeyCheck);
-          if (bodyData && bodyData.apiKey) {
-            apiKeyIsNull = false;
-            return originalFetch.apply(window, fetchCallArgs);
-          }
-        } catch (e) {
-          // Ignore JSON parsing errors
-        }
-      }
-
-      if(apiKeyIsNull) {
-        const promiseId = nextPromiseId++;
-        const promise = new Promise((resolve) => {
-          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
-            delete pendingFetchResolvers[promiseId];
-            resolve(resolvedResponse);
-          };
-        });
-
-        let serializedBodyForPostMessage;
-        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
-            serializedBodyForPostMessage = bodyForPostMessage;
-        } else if (bodyForPostMessage instanceof ReadableStream) {
-            serializedBodyForPostMessage = null;
-        } else {
-            try {
-                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
-            } catch (e) {
-                serializedBodyForPostMessage = null;
-            }
-        }
-
-        const messageOptions = {
-            method: effectiveOptions.method,
-            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
-            body: serializedBodyForPostMessage
-        };
-
-        window.parent.postMessage({
-          type: 'requestFetch',
-          url: actualUrl,
-          modelName: modelName,
-          options: messageOptions,
-          promiseId: promiseId,
-        }, '*');
-
-        return promise;
-      }
-      return originalFetch.apply(window, fetchCallArgs);
-    }
-    return originalFetch.apply(window, fetchCallArgs);
-  };
-
-  window.addEventListener('message', function(event) {
-    if (event.data && event.data.type === 'resolveFetch') {
-      const { promiseId, response } = event.data;
-      if (pendingFetchResolvers[promiseId]) {
-        try {
-          const reconstructedResponse = new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: new Headers(response.headers),
-          });
-          pendingFetchResolvers[promiseId](reconstructedResponse);
-        } catch (error) {
-          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
-        }
-      }
-    }
-  });
-
-}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
-  const OVERLAY_SELECTOR =
-    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
-
-  function isVisibleOverlay(element) {
-    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-      return false;
-    }
-    if (window.getComputedStyle(element).visibility === 'hidden') {
-      return false;
-    }
-    for (let cur = element; cur; cur = cur.parentElement) {
-      if (window.getComputedStyle(cur).display === 'none') {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function hasOpenOverlay() {
-    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
-    for (let i = 0; i < candidates.length; i++) {
-      if (isVisibleOverlay(candidates[i])) {
-        return true;
-      }
-    }
-    try {
-      if (document.querySelector('[popover]:popover-open')) {
-        return true;
-      }
-    } catch (e) {
-      // Ignore engines that do not support :popover-open.
-    }
-    return false;
-  }
-
-  function isNonEmptySearchInput(target) {
-    return (
-      Boolean(target) &&
-      target.tagName === 'INPUT' &&
-      typeof target.type === 'string' &&
-      target.type.toLowerCase() === 'search' &&
-      typeof target.value === 'string' &&
-      target.value.length > 0
-    );
-  }
-
-  function shouldIgnoreEscape(event) {
-    return (
-      event.key !== 'Escape' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.repeat ||
-      event.keyCode === 229 ||
-      isNonEmptySearchInput(event.target)
-    );
-  }
-
-  let shouldIgnoreCaptureState = false;
-
-  window.addEventListener(
-    'keydown',
-    function(event) {
-      if (event.key === 'Escape') {
-        shouldIgnoreCaptureState =
-          hasOpenOverlay() || isNonEmptySearchInput(event.target);
-      }
-    },
-    {capture: true},
-  );
-
-  window.addEventListener('keydown', function(event) {
-    if (
-      shouldIgnoreEscape(event) ||
-      event.defaultPrevented ||
-      shouldIgnoreCaptureState
-    ) {
-      return;
-    }
-    const wasBlockedOnCapture = shouldIgnoreCaptureState;
-    queueMicrotask(function() {
-      if (event.defaultPrevented || wasBlockedOnCapture) {
-        return;
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({'type': 'escapeKey'}, '*');
-      }
-    });
-  });
-})();</script><script data-bard-client-injected="true">(function() {
-  function normalizeSlug(str) {
-    try {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^p{L}p{N}s_-]/gu, '')
-        .replace(/s+/g, '-');
-    } catch (e) {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9s_-]/g, '')
-        .replace(/s+/g, '-');
-    }
-  }
-
-  function findTargetElement(hash) {
-    if (!hash || hash === '#') {
-      return null;
-    }
-    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
-    let decodedId = rawId;
-    try {
-      decodedId = decodeURIComponent(rawId);
-    } catch (e) {
-      // Ignore URI malformed errors.
-    }
-
-    // 1. Direct ID match (raw and decoded).
-    let target = document.getElementById(rawId) || document.getElementById(decodedId);
-    if (target) {
-      return target;
-    }
-
-    // 2. Name attribute match (<a name="...">).
-    try {
-      if (typeof CSS !== 'undefined' && CSS.escape) {
-        target =
-          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
-          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
-      } else {
-        const namedElements = document.getElementsByName(rawId);
-        if (namedElements && namedElements.length > 0) {
-          return namedElements[0];
-        }
-      }
-    } catch (e) {
-      // Ignore querySelector syntax errors.
-    }
-    if (target) {
-      return target;
-    }
-
-    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
-    const targetSlug = normalizeSlug(decodedId);
-    if (targetSlug) {
-      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        if (normalizeSlug(heading.textContent || '') === targetSlug) {
-          return heading;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  document.addEventListener('click', function(event) {
-    const target = event.target;
-    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
-    if (!anchor) {
-      return;
-    }
-
-    const href = anchor.getAttribute('href');
-    if (
-      !href ||
-      href.trim().toLowerCase().startsWith('javascript:') ||
-      anchor.hasAttribute('download')
-    ) {
-      return;
-    }
-
-    // Check if the link is an in-page hash / anchor link.
-    if (href.startsWith('#')) {
-      event.preventDefault();
-      const targetElement = findTargetElement(href);
-      if (targetElement) {
-        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-      }
-      return;
-    }
-
-    // Check if the URL has the same origin/pathname but with a hash.
-    try {
-      const url = new URL(anchor.href, window.location.href);
-      if (
-        url.hash &&
-        url.origin === window.location.origin &&
-        url.pathname === window.location.pathname
-      ) {
-        event.preventDefault();
-        const targetElement = findTargetElement(url.hash);
-        if (targetElement) {
-          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-        return;
-      }
-    } catch (e) {
-      // Fall through if URL parsing fails.
-    }
-
-    // For all external or full navigation links, prevent iframe-level navigation
-    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
-    // safely in a new tab/window.
-    if (anchor.target !== '_blank') {
-      event.preventDefault();
-      window.open(anchor.href, '_blank', 'noopener,noreferrer');
-    }
-  }, {capture: true});
-})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const originalConsoleLog = console.log;
-  const originalConsoleError = console.error;
-
-    /**
-   * Normalizes an error event or a promise rejection reason into a structured error object.
-   * @param {*} errorEventOrReason The error object or reason.
-   * @return {object} Structured error data { message, name, stack }.
-   */
-  function getErrorObject(errorEventOrReason) {
-    if (errorEventOrReason instanceof Error) {
-      return {
-        message: errorEventOrReason.message,
-        name: errorEventOrReason.name,
-        stack: errorEventOrReason.stack,
-      };
-    }
-    // Fallback for non-Error objects.
-    try {
-      return {
-        message: JSON.stringify(errorEventOrReason),
-        name: 'UnknownErrorType',
-        stack: null,
-      };
-    } catch (e) {
-      return {
-        message: String(errorEventOrReason),
-        name: 'UnknownErrorTypeNonStringifiable',
-        stack: null,
-      };
-    }
-  }
-
-  /**
-   * Converts an array of arguments (from log/error) into a single string.
-   * Handles Error objects specially to include their message and stack.
-   * @param {Array<*>} args - Arguments passed to console methods.
-   * @return {string} A string representation of the arguments.
-   */
-  function stringifyArgs(args) {
-    return args
-      .map((arg) => {
-        if (arg instanceof Error) {
-          const {message, stack} = arg;
-          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
-        }
-        if (typeof arg === 'object' && arg !== null) {
-          try {
-            return JSON.stringify(arg);
-          } catch (error) {
-            return '[Circular Object]';
-          }
-        } else {
-          return String(arg);
-        }
-      })
-      .join(' ');
-  }
-
-  console.log = function(...args) {
-    const logString = stringifyArgs(args);
-    window.parent.postMessage({ type: 'log', message: logString }, '*');
-    originalConsoleLog.apply(console, args);
-  };
-
-  console.error = function(...args) {
-    let errorData;
-    if (args.length > 0 && args[0] instanceof Error) {
-      const err = args[0];
-      // If the first arg is an Error, capture its details.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        ...getErrorObject(err),
-        rawArgsString: stringifyArgs(args.slice(1)),
-        timestamp: new Date().toISOString(),
-      };
-    } else {
-      // If not an Error object, treat all args as a general error message.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        message: stringifyArgs(args),
-        name: 'ConsoleLoggedError',
-        stack: null,
-        timestamp: new Date().toISOString(),
-      };
-    }
-    window.parent.postMessage(errorData, '*');
-    originalConsoleError.apply(console, args);
-  };
-
-  // Listen for global unhandled synchronous errors.
-  window.addEventListener('error', function(event) {
-    const errorDetails = event.error ? getErrorObject(event.error) : {
-      message: event.message,
-      name: 'GlobalError',
-      stack: null,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-    };
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'global',
-      ...errorDetails,
-      message: errorDetails.message || event.message,
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-  // Listen for unhandled promise rejections (asynchronous errors).
-  window.addEventListener('unhandledrejection', function(event) {
-    const errorDetails = getErrorObject(event.reason);
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'unhandledrejection',
-      ...errorDetails,
-      message: errorDetails.message || 'Unhandled Promise Rejection',
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-})();</script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>전술적 70:30 확장형 · 200일선 추세필터 주문계산기</title>
   <style>
     :root {
@@ -1655,7 +892,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       <div class="top-actions">
         <div class="date-bar-box" title="조회 기준 날짜 선택">
           <span style="font-size:11px; font-weight:800; color:var(--text-sub); white-space:nowrap;">기준일</span>
-          <input type="date" id="in-ref-date" aria-label="조회 기준 날짜">
+          <input type="date" id="in-ref-date" aria-label="조회 기준 날짜" />
           <button type="button" class="btn btn-mini" id="btn-today">📅 오늘</button>
           <button type="button" class="btn btn-primary btn-mini" id="btn-fetch-market">🔄 시세조회</button>
         </div>
@@ -1668,9 +905,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <button type="button" class="btn btn-mini" id="btn-json-export" title="설정 및 체결원장 JSON 파일 내보내기">📤 JSON 내보내기</button>
         <label class="btn btn-mini" style="cursor:pointer;" title="백업된 JSON 파일 불러오기">
           📥 JSON 불러오기
-          <input type="file" id="in-json-import" accept=".json,application/json" style="display:none;">
+          <input type="file" id="in-json-import" accept=".json,application/json" style="display:none;" />
         </label>
-        <button type="button" class="btn btn-logic btn-mini" id="btn-logic" onclick="window.openLogicModal &amp;&amp; window.openLogicModal()">📘 로직</button>
+        <button type="button" class="btn btn-logic btn-mini" id="btn-logic" onclick="window.openLogicModal && window.openLogicModal()">📘 로직</button>
       </div>
     </div>
   </header>
@@ -1704,8 +941,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <div class="card-header">
             <h2 class="card-title">1. 현재 보유 자산 현황</h2>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-              <span class="badge-lock" data-bind="ref-date-badge">기준일: 2026-12-13</span>
-              <span class="badge badge-info" data-bind="ticker-summary" style="color: var(--buy);">종목: TQQQ · 당일 -3.17%</span>
+              <span class="badge-lock" data-bind="ref-date-badge">기준일: -</span>
+              <span class="badge badge-info" data-bind="ticker-summary">종목: TQQQ · 당일 0.00%</span>
             </div>
           </div>
 
@@ -1715,8 +952,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>현재 평가자산 (총자산)</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="tot-eq">10,053,750원</div>
-              <div class="kpi-foot c-ok" data-bind="vs-principal">원금 10,000,000원 대비 +53,750원 (+0.54%)</div>
+              <div class="kpi-val" data-bind="tot-eq">0원</div>
+              <div class="kpi-foot" data-bind="vs-principal">원금 0원 대비 +0원 (+0.00%)</div>
             </div>
 
             <div class="kpi-box">
@@ -1724,8 +961,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>보유 주식 평가액 &amp; 수량</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="pos-val">7,053,750원</div>
-              <div class="kpi-foot" data-bind="pos-detail">보유 60주 · 현재가 $82.50</div>
+              <div class="kpi-val" data-bind="pos-val">0원</div>
+              <div class="kpi-foot" data-bind="pos-detail">보유 0주 · 현재가 $0.00</div>
             </div>
 
             <div class="kpi-box">
@@ -1733,8 +970,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>보유 현금 (가용 + 익일예정)</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="cash-val">3,000,000원</div>
-              <div class="kpi-foot" data-bind="cash-detail">당일 가용 3,000,000원 · 익일예정 0원</div>
+              <div class="kpi-val" data-bind="cash-val">0원</div>
+              <div class="kpi-foot" data-bind="cash-detail">당일 가용 0원 · 익일예정 0원</div>
             </div>
 
             <div class="kpi-box">
@@ -1742,11 +979,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>현재 비중 (주식 : 현금)</span>
                 <span class="badge badge-info" data-bind="drift-badge">목표 70:30</span>
               </div>
-              <div class="kpi-val" data-bind="ratio-text">70.2% : 29.8%</div>
+              <div class="kpi-val" data-bind="ratio-text">0.0% : 100.0%</div>
               <div class="progress-track">
-                <div class="progress-fill" data-bind="ratio-bar" style="width: 70.1604%;"></div>
+                <div class="progress-fill" data-bind="ratio-bar" style="width:0%;"></div>
               </div>
-              <div class="kpi-foot c-ok" data-bind="unrealized">평가손익: +85,500원 (+1.23%)</div>
+              <div class="kpi-foot" data-bind="unrealized">평가손익: +0원 (+0.00%)</div>
             </div>
           </div>
         </div>
@@ -1760,36 +997,36 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
               <span class="badge badge-info" data-bind="sig-mode-tag">장 마감 직전 예상</span>
             </div>
 
-            <div class="order-hero hero-buy" data-bind="order-hero">
+            <div class="order-hero" data-bind="order-hero">
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-                <span class="badge badge-danger" data-bind="action-badge" style="font-size:12.5px; padding:5px 10px;">일반매수 신호 (목표 8%)</span>
-                <span style="font-size:11.5px; font-weight:800; color:var(--text-sub);" data-bind="guard-note">유보 15% · 상한 85%</span>
+                <span class="badge badge-info" data-bind="action-badge" style="font-size:12.5px; padding:5px 10px;">관망</span>
+                <span style="font-size:11.5px; font-weight:800; color:var(--text-sub);" data-bind="guard-note">추세·유보선 정상</span>
               </div>
 
               <div class="hero-big-row">
                 <div>
                   <div style="font-size:11px; font-weight:700; color:var(--text-muted);">대상 종목 · 매매 방향</div>
-                  <div class="hero-ticker" data-bind="hero-title">TQQQ · 매수 (BUY)</div>
+                  <div class="hero-ticker" data-bind="hero-title">TQQQ · 주문 대기</div>
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:11px; font-weight:700; color:var(--text-muted);">실행 주문 수량</div>
-                  <div class="hero-qty c-buy" data-bind="hero-qty">6주</div>
+                  <div class="hero-qty" data-bind="hero-qty">0주</div>
                 </div>
               </div>
 
               <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:12.5px;">
-                <span>예상 주문금액: <strong data-bind="hero-krw">705,375원</strong> (<strong data-bind="hero-usd">$495.00</strong>)</span>
-                <span class="card-sub" data-bind="hero-budget">유효 매수한도: 804,300원</span>
+                <span>예상 주문금액: <strong data-bind="hero-krw">0원</strong> (<strong data-bind="hero-usd">$0.00</strong>)</span>
+                <span class="card-sub" data-bind="hero-budget">한도: 0원</span>
               </div>
 
               <div class="split-mini-grid">
                 <div class="split-mini-box">
-                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp1-lbl">1차 매수 (50% · 현재가)</div>
-                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp1-val">3주 @ $82.50</div>
+                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp1-lbl">1차 지정가 (50% · 현재가)</div>
+                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp1-val">-</div>
                 </div>
                 <div class="split-mini-box">
-                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp2-lbl">2차 매수 (50% · -1.0%)</div>
-                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp2-val">3주 @ $81.68</div>
+                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp2-lbl">2차 지정가 (50% · -1%/+1%)</div>
+                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp2-val">-</div>
                 </div>
               </div>
             </div>
@@ -1814,32 +1051,32 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
               <div class="field" data-bind="custom-ticker-wrap" style="display:none;">
                 <label>티커명 <span class="tag-edit">입력</span></label>
-                <input type="text" data-field="customTicker" placeholder="예: UPRO">
+                <input type="text" data-field="customTicker" placeholder="예: UPRO" />
               </div>
 
               <div class="field">
                 <label>투자 원금 (원) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="principal" step="10000">
+                <input type="number" data-field="principal" step="10000" />
               </div>
 
               <div class="field">
                 <label>보유 현금 (원) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="cash" step="1000">
+                <input type="number" data-field="cash" step="1000" />
               </div>
 
               <div class="field">
                 <label>보유 수량 (주) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="shares" step="1" min="0">
+                <input type="number" data-field="shares" step="1" min="0" />
               </div>
 
               <div class="field">
                 <label>현재가 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="price" step="0.01" min="0.01">
+                <input type="number" data-field="price" step="0.01" min="0.01" />
               </div>
 
               <div class="field">
                 <label>전일 종가 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="prevClose" step="0.01" min="0.01">
+                <input type="number" data-field="prevClose" step="0.01" min="0.01" />
               </div>
             </div>
 
@@ -1853,58 +1090,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <div class="sub-card tabular">
           <div class="card-header" style="margin-bottom:4px; padding-bottom:8px;">
             <h2 class="card-title">판정 근거 · 세부 전략 조건 확인</h2>
-            <span class="card-sub" data-bind="abc-line">현금여력 1,491,938원 · 상한여력 1,491,938원 · 신호목표 804,300원</span>
+            <span class="card-sub" data-bind="abc-line">현금여력 0원 · 상한여력 0원 · 신호목표 0원</span>
           </div>
-          <div class="sig-checklist" data-bind="sig-checklist" style="margin-top:0; border-top:none;">
-          <div class="sig-item ">
-            <div class="sig-item-title">200일선 하회</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">유보 30% / 상한 70% / 목표비율 50% 축소 (RSI 완화 금지)</div>
+          <div class="sig-checklist" data-bind="sig-checklist" style="margin-top:0; border-top:none;"></div>
+          <div style="margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:var(--text-sub);" data-bind="post-line">
+            체결 후 예상 주식비중: 0.0%
           </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">과매도 RSI≤28</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">유보 10% / 상한 90% (정상 추세에서만 적용)</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">① 대량 익절 신호</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">현재가≥BB상단($89.80) 또는 RSI&gt;68 &amp; 상승 → 과열 45% 축소</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">② +3% 매도 신호</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">당일 등락률 ≥ +3.0% → 최대 150만 원 매도 (대량익절 우선)</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">③ 강매수 신호</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">BB하단($79.10) 이하 또는 (RSI&lt;34 &amp; 하락) → 목표 18.0%</div>
-          </div>
-        
-          <div class="sig-item active-buy">
-            <div class="sig-item-title">④ 일반매수 신호</div>
-            <span class="sig-pill on-buy">해당</span>
-            <div class="sig-item-cond">등락률≤-3% &amp; (전일하락 또는 ≤-4.2%) → 목표 8.0%</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">50일선 -10% 가드</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">현재가 &lt; 50일선($81.40)×0.90 시 일반매수만 차단, 강매수는 허용</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">매도 신호/체결/미체결</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">매수 예산 0원, 매도 유입 현금은 익일부터 반영</div>
-          </div>
-        </div>
-          <div style="margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:var(--text-sub);" data-bind="post-line">체결 후 예상 주식비중: 77.2% (66주)</div>
         </div>
 
         <!-- 4) 투자 원금 vs 현재 평가자산 누적 선그래프 -->
@@ -1913,7 +1104,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <div>
               <h2 class="card-title">
                 4. 투자 원금 vs 현재 평가자산 누적 추이
-                <span class="badge badge-info tabular" data-bind="chart-gap-pill" style="background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border);">+53,750원 (+0.54%)</span>
+                <span class="badge badge-info tabular" data-bind="chart-gap-pill">+0원 (+0.00%)</span>
               </h2>
               <div class="card-sub">포인트를 클릭하거나 마우스를 올리면 시점별 투자 원금(점선)과 평가자산(실선)이 표시됩니다.</div>
             </div>
@@ -1925,15 +1116,15 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <svg class="chart-svg" data-bind="equity-svg" viewBox="0 0 920 230" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="eqGradSimple" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20"></stop>
-                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0"></stop>
+                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20" />
+                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0" />
                 </linearGradient>
               </defs>
-              <g data-bind="svg-grid"><line x1="72" x2="896" y1="202.0" y2="202.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="206.0" text-anchor="end" fill="#64748b" font-size="11">999만</text><line x1="72" x2="896" y1="155.5" y2="155.5" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="159.5" text-anchor="end" fill="#64748b" font-size="11">1,001만</text><line x1="72" x2="896" y1="109.0" y2="109.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="113.0" text-anchor="end" fill="#64748b" font-size="11">1,003만</text><line x1="72" x2="896" y1="62.5" y2="62.5" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="66.5" text-anchor="end" fill="#64748b" font-size="11">1,004만</text><line x1="72" x2="896" y1="16.0" y2="16.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="20.0" text-anchor="end" fill="#64748b" font-size="11">1,006만</text><text x="72.0" y="223" text-anchor="start" fill="#64748b" font-size="11">원금 기준</text><text x="896.0" y="223" text-anchor="end" fill="#64748b" font-size="11">현재</text></g>
-              <path data-bind="svg-area" fill="url(#eqGradSimple)" d="M 72.0 181.7 L 896.0 36.3 L 896.0 202.0 L 72.0 202.0 Z"></path>
-              <path data-bind="svg-principal" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6,5" stroke-linecap="round" d="M 72.0 181.7 L 896.0 181.7"></path>
-              <path data-bind="svg-equity" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M 72.0 181.7 L 896.0 36.3"></path>
-              <g data-bind="svg-dots"><circle cx="72.0" cy="181.7" r="3.2" fill="#64748b"></circle><circle cx="72.0" cy="181.7" r="4.2" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6" style="cursor: pointer;"></circle><circle cx="896.0" cy="181.7" r="3.2" fill="#64748b"></circle><circle cx="896.0" cy="36.3" r="5.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6" style="cursor: pointer;"></circle></g>
+              <g data-bind="svg-grid"></g>
+              <path data-bind="svg-area" fill="url(#eqGradSimple)" d="" />
+              <path data-bind="svg-principal" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6,5" stroke-linecap="round" d="" />
+              <path data-bind="svg-equity" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="" />
+              <g data-bind="svg-dots"></g>
             </svg>
             <div class="legend-row">
               <span class="legend-item"><span style="width:18px; border-top:2px dashed #64748b;"></span>투자 원금 (점선)</span>
@@ -1953,8 +1144,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <div class="card-header">
             <h2 class="card-title">1. 현재 보유 자산 현황</h2>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-              <span class="badge-lock" data-bind="ref-date-badge">기준일: 2026-12-13</span>
-              <span class="badge badge-info" data-bind="ticker-summary" style="color: var(--buy);">종목: TQQQ · 당일 -3.17%</span>
+              <span class="badge-lock" data-bind="ref-date-badge">기준일: -</span>
+              <span class="badge badge-info" data-bind="ticker-summary">종목: TQQQ · 당일 0.00%</span>
             </div>
           </div>
 
@@ -1964,8 +1155,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>현재 평가자산 (총자산)</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="tot-eq">10,053,750원</div>
-              <div class="kpi-foot c-ok" data-bind="vs-principal">원금 10,000,000원 대비 +53,750원 (+0.54%)</div>
+              <div class="kpi-val" data-bind="tot-eq">0원</div>
+              <div class="kpi-foot" data-bind="vs-principal">원금 0원 대비 +0원 (+0.00%)</div>
             </div>
 
             <div class="kpi-box">
@@ -1973,8 +1164,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>보유 주식 평가액 &amp; 수량</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="pos-val">7,053,750원</div>
-              <div class="kpi-foot" data-bind="pos-detail">보유 60주 · 현재가 $82.50</div>
+              <div class="kpi-val" data-bind="pos-val">0원</div>
+              <div class="kpi-foot" data-bind="pos-detail">보유 0주 · 현재가 $0.00</div>
             </div>
 
             <div class="kpi-box">
@@ -1982,8 +1173,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>보유 현금 (가용 + 익일예정)</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="cash-val">3,000,000원</div>
-              <div class="kpi-foot" data-bind="cash-detail">당일 가용 3,000,000원 · 익일예정 0원</div>
+              <div class="kpi-val" data-bind="cash-val">0원</div>
+              <div class="kpi-foot" data-bind="cash-detail">당일 가용 0원 · 익일예정 0원</div>
             </div>
 
             <div class="kpi-box">
@@ -1991,11 +1182,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>현재 비중 (주식 : 현금)</span>
                 <span class="badge badge-info" data-bind="drift-badge">목표 70:30</span>
               </div>
-              <div class="kpi-val" data-bind="ratio-text">70.2% : 29.8%</div>
+              <div class="kpi-val" data-bind="ratio-text">0.0% : 100.0%</div>
               <div class="progress-track">
-                <div class="progress-fill" data-bind="ratio-bar" style="width: 70.1604%;"></div>
+                <div class="progress-fill" data-bind="ratio-bar" style="width:0%;"></div>
               </div>
-              <div class="kpi-foot c-ok" data-bind="unrealized">평가손익: +85,500원 (+1.23%)</div>
+              <div class="kpi-foot" data-bind="unrealized">평가손익: +0원 (+0.00%)</div>
             </div>
           </div>
         </div>
@@ -2008,36 +1199,36 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
               <span class="badge badge-info" data-bind="sig-mode-tag">장 마감 직전 예상</span>
             </div>
 
-            <div class="order-hero hero-buy" data-bind="order-hero">
+            <div class="order-hero" data-bind="order-hero">
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-                <span class="badge badge-danger" data-bind="action-badge" style="font-size:12.5px; padding:5px 10px;">일반매수 신호 (목표 8%)</span>
-                <span style="font-size:11.5px; font-weight:800; color:var(--text-sub);" data-bind="guard-note">유보 15% · 상한 85%</span>
+                <span class="badge badge-info" data-bind="action-badge" style="font-size:12.5px; padding:5px 10px;">관망</span>
+                <span style="font-size:11.5px; font-weight:800; color:var(--text-sub);" data-bind="guard-note">추세·유보선 정상</span>
               </div>
 
               <div class="hero-big-row">
                 <div>
                   <div style="font-size:11px; font-weight:700; color:var(--text-muted);">대상 종목 · 매매 방향</div>
-                  <div class="hero-ticker" data-bind="hero-title">TQQQ · 매수 (BUY)</div>
+                  <div class="hero-ticker" data-bind="hero-title">TQQQ · 주문 대기</div>
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:11px; font-weight:700; color:var(--text-muted);">실행 주문 수량</div>
-                  <div class="hero-qty c-buy" data-bind="hero-qty">6주</div>
+                  <div class="hero-qty" data-bind="hero-qty">0주</div>
                 </div>
               </div>
 
               <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:12.5px;">
-                <span>예상 주문금액: <strong data-bind="hero-krw">705,375원</strong> (<strong data-bind="hero-usd">$495.00</strong>)</span>
-                <span class="card-sub" data-bind="hero-budget">유효 매수한도: 804,300원</span>
+                <span>예상 주문금액: <strong data-bind="hero-krw">0원</strong> (<strong data-bind="hero-usd">$0.00</strong>)</span>
+                <span class="card-sub" data-bind="hero-budget">한도: 0원</span>
               </div>
 
               <div class="split-mini-grid">
                 <div class="split-mini-box">
-                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp1-lbl">1차 매수 (50% · 현재가)</div>
-                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp1-val">3주 @ $82.50</div>
+                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp1-lbl">1차 지정가 (50% · 현재가)</div>
+                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp1-val">-</div>
                 </div>
                 <div class="split-mini-box">
-                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp2-lbl">2차 매수 (50% · -1.0%)</div>
-                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp2-val">3주 @ $81.68</div>
+                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp2-lbl">2차 지정가 (50% · -1%/+1%)</div>
+                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp2-val">-</div>
                 </div>
               </div>
             </div>
@@ -2062,67 +1253,67 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
               <div class="field" data-bind="custom-ticker-wrap" style="display:none;">
                 <label>티커명 <span class="tag-edit">입력</span></label>
-                <input type="text" data-field="customTicker" placeholder="예: UPRO">
+                <input type="text" data-field="customTicker" placeholder="예: UPRO" />
               </div>
 
               <div class="field">
                 <label>투자 원금 (원) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="principal" step="10000">
+                <input type="number" data-field="principal" step="10000" />
               </div>
 
               <div class="field">
                 <label>가용 현금 (원) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="cash" step="1000">
+                <input type="number" data-field="cash" step="1000" />
               </div>
 
               <div class="field">
                 <label>보유 수량 (주) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="shares" step="1" min="0">
+                <input type="number" data-field="shares" step="1" min="0" />
               </div>
 
               <div class="field">
                 <label>현재가 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="price" step="0.01" min="0.01">
+                <input type="number" data-field="price" step="0.01" min="0.01" />
               </div>
 
               <div class="field">
                 <label>전일 종가 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="prevClose" step="0.01" min="0.01">
+                <input type="number" data-field="prevClose" step="0.01" min="0.01" />
               </div>
 
               <div class="field">
-                <label>전전일 종가 ($) <span class="tag-edit" data-bind="prev-dir">전일-1.0%</span></label>
-                <input type="number" data-field="prev2Close" step="0.01" min="0.01">
+                <label>전전일 종가 ($) <span class="tag-edit" data-bind="prev-dir">전일하락</span></label>
+                <input type="number" data-field="prev2Close" step="0.01" min="0.01" />
               </div>
 
               <div class="field">
                 <label>환율 (원/$) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="fx" step="0.1" min="1">
+                <input type="number" data-field="fx" step="0.1" min="1" />
               </div>
 
               <div class="field">
                 <label>14일 RSI <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="rsi" step="0.1" min="0" max="100">
+                <input type="number" data-field="rsi" step="0.1" min="0" max="100" />
               </div>
 
               <div class="field">
                 <label>BB 상단 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="bbUp" step="0.01" min="0">
+                <input type="number" data-field="bbUp" step="0.01" min="0" />
               </div>
 
               <div class="field">
                 <label>BB 하단 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="bbLo" step="0.01" min="0">
+                <input type="number" data-field="bbLo" step="0.01" min="0" />
               </div>
 
               <div class="field">
                 <label>50일선 ($) <span class="tag-edit">가드</span></label>
-                <input type="number" data-field="ma50" step="0.01" min="0">
+                <input type="number" data-field="ma50" step="0.01" min="0" />
               </div>
 
               <div class="field">
                 <label>200일선 ($) <span class="tag-edit">추세</span></label>
-                <input type="number" data-field="ma200" step="0.01" min="0">
+                <input type="number" data-field="ma200" step="0.01" min="0" />
               </div>
             </div>
           </div>
@@ -2132,58 +1323,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <div class="sub-card tabular">
           <div class="card-header" style="margin-bottom:4px; padding-bottom:8px;">
             <h2 class="card-title">판정 근거 · 세부 전략 조건 확인</h2>
-            <span class="card-sub" data-bind="abc-line">현금여력 1,491,938원 · 상한여력 1,491,938원 · 신호목표 804,300원</span>
+            <span class="card-sub" data-bind="abc-line">현금여력 0원 · 상한여력 0원 · 신호목표 0원</span>
           </div>
-          <div class="sig-checklist" data-bind="sig-checklist" style="margin-top:0; border-top:none;">
-          <div class="sig-item ">
-            <div class="sig-item-title">200일선 하회</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">유보 30% / 상한 70% / 목표비율 50% 축소 (RSI 완화 금지)</div>
+          <div class="sig-checklist" data-bind="sig-checklist" style="margin-top:0; border-top:none;"></div>
+          <div style="margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:var(--text-sub);" data-bind="post-line">
+            체결 후 예상 주식비중: 0.0%
           </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">과매도 RSI≤28</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">유보 10% / 상한 90% (정상 추세에서만 적용)</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">① 대량 익절 신호</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">현재가≥BB상단($89.80) 또는 RSI&gt;68 &amp; 상승 → 과열 45% 축소</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">② +3% 매도 신호</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">당일 등락률 ≥ +3.0% → 최대 150만 원 매도 (대량익절 우선)</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">③ 강매수 신호</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">BB하단($79.10) 이하 또는 (RSI&lt;34 &amp; 하락) → 목표 18.0%</div>
-          </div>
-        
-          <div class="sig-item active-buy">
-            <div class="sig-item-title">④ 일반매수 신호</div>
-            <span class="sig-pill on-buy">해당</span>
-            <div class="sig-item-cond">등락률≤-3% &amp; (전일하락 또는 ≤-4.2%) → 목표 8.0%</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">50일선 -10% 가드</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">현재가 &lt; 50일선($81.40)×0.90 시 일반매수만 차단, 강매수는 허용</div>
-          </div>
-        
-          <div class="sig-item ">
-            <div class="sig-item-title">매도 신호/체결/미체결</div>
-            <span class="sig-pill ">아님</span>
-            <div class="sig-item-cond">매수 예산 0원, 매도 유입 현금은 익일부터 반영</div>
-          </div>
-        </div>
-          <div style="margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:var(--text-sub);" data-bind="post-line">체결 후 예상 주식비중: 77.2% (66주)</div>
         </div>
 
         <!-- 4) 70:30 전술 비율 설정 -->
@@ -2199,27 +1344,27 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <div class="form-grid-3">
             <div class="field">
               <label for="in-target-stock">목표 주식 비중(%) <span class="tag-edit">참고용</span></label>
-              <input type="number" id="in-target-stock" min="10" max="95" step="1">
+              <input type="number" id="in-target-stock" min="10" max="95" step="1" />
             </div>
             <div class="field">
               <label for="in-min-cash">정상 최소 현금유보(%) <span class="tag-edit">입력</span></label>
-              <input type="number" id="in-min-cash" min="0" max="80" step="1">
+              <input type="number" id="in-min-cash" min="0" max="80" step="1" />
             </div>
             <div class="field">
               <label for="ro-norm-max-stock">정상 주식 비중상한(%) <span class="tag-lock">100%−유보 자동</span></label>
-              <input type="text" id="ro-norm-max-stock" readonly="">
+              <input type="text" id="ro-norm-max-stock" readonly />
             </div>
             <div class="field">
               <label for="in-oversold-cash">정상추세 RSI≤28 유보(%) <span class="tag-edit">입력</span></label>
-              <input type="number" id="in-oversold-cash" min="0" max="50" step="1">
+              <input type="number" id="in-oversold-cash" min="0" max="50" step="1" />
             </div>
             <div class="field">
               <label for="ro-over-max-stock">정상추세 RSI≤28 상한(%) <span class="tag-lock">100%−유보 자동</span></label>
-              <input type="text" id="ro-over-max-stock" readonly="">
+              <input type="text" id="ro-over-max-stock" readonly />
             </div>
             <div class="field">
               <label for="in-bear-min-cash">200일선 하회 유보(%) <span class="tag-edit">최우선유보</span></label>
-              <input type="number" id="in-bear-min-cash" min="5" max="90" step="1">
+              <input type="number" id="in-bear-min-cash" min="5" max="90" step="1" />
             </div>
           </div>
         </div>
@@ -2245,11 +1390,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             </div>
             <div class="field">
               <label for="in-api-key">무료 API Key <span class="tag-lock">선택사항</span></label>
-              <input type="password" id="in-api-key" placeholder="무료 자동조회 선택 시 입력 불필요" autocomplete="off">
+              <input type="password" id="in-api-key" placeholder="무료 자동조회 선택 시 입력 불필요" autocomplete="off" />
             </div>
             <div class="field">
               <label for="ro-api-status">최근 조회 상태 <span class="tag-lock">상태</span></label>
-              <input type="text" id="ro-api-status" readonly="" value="무료 자동조회 준비됨 (API 키 불필요)">
+              <input type="text" id="ro-api-status" readonly value="무료 자동조회 준비됨 (API 키 불필요)" />
             </div>
           </div>
         </div>
@@ -2268,11 +1413,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <div class="form-grid-2" style="margin-bottom:10px;">
               <div class="field">
                 <label for="in-next-cash">익일 반영 예정 매도대금(원) <span class="tag-edit">입력</span></label>
-                <input type="number" id="in-next-cash" min="0" step="1000">
+                <input type="number" id="in-next-cash" min="0" step="1000" />
               </div>
               <div class="field">
                 <label for="in-avg-cost">이동평균 매입단가($) <span class="tag-edit">이동평균</span></label>
-                <input type="number" id="in-avg-cost" min="0" step="0.0001">
+                <input type="number" id="in-avg-cost" min="0" step="0.0001" />
               </div>
             </div>
 
@@ -2282,7 +1427,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                   <div style="font-size:12px; font-weight:800; color:var(--buy);">오늘 매도 주문 체결됨 (당일 신규 매수 금지)</div>
                   <div style="font-size:11px; color:var(--text-sub);">매도 유입 현금은 익일 반영 예정 칸에 적립됩니다.</div>
                 </div>
-                <input type="checkbox" id="in-sold-today">
+                <input type="checkbox" id="in-sold-today" />
               </label>
 
               <label class="check-row" for="in-pending-sell">
@@ -2290,7 +1435,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                   <div style="font-size:12px; font-weight:800; color:var(--warn);">미체결 매도 주문 보유 중 (해제 전 매수 보류)</div>
                   <div style="font-size:11px; color:var(--text-sub);">다음 거래일에 매도 신호 해제 및 미체결 매도 없음 확인 후 매수 재개</div>
                 </div>
-                <input type="checkbox" id="in-pending-sell">
+                <input type="checkbox" id="in-pending-sell" />
               </label>
             </div>
           </div>
@@ -2312,47 +1457,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <th class="text-right">주문 수량</th>
                   </tr>
                 </thead>
-                <tbody id="sens-tbody">
-            <tr class="">
-              <td>-2%</td>
-              <td>$80.85</td>
-              <td class="c-buy">-5.11%</td>
-              <td class="c-buy">일반매수</td>
-              <td class="text-right"><span class="c-buy">매수 6주</span></td>
-            </tr>
-          
-            <tr class="">
-              <td>-1%</td>
-              <td>$81.68</td>
-              <td class="c-buy">-4.13%</td>
-              <td class="c-buy">일반매수</td>
-              <td class="text-right"><span class="c-buy">매수 6주</span></td>
-            </tr>
-          
-            <tr class="hl-row">
-              <td>0% (현재)</td>
-              <td>$82.50</td>
-              <td class="c-buy">-3.17%</td>
-              <td class="c-buy">일반매수</td>
-              <td class="text-right"><span class="c-buy">매수 6주</span></td>
-            </tr>
-          
-            <tr class="">
-              <td>+1%</td>
-              <td>$83.33</td>
-              <td class="c-buy">-2.19%</td>
-              <td class="">관망</td>
-              <td class="text-right"><span class="c-muted">0주</span></td>
-            </tr>
-          
-            <tr class="">
-              <td>+2%</td>
-              <td>$84.15</td>
-              <td class="c-buy">-1.23%</td>
-              <td class="">관망</td>
-              <td class="text-right"><span class="c-muted">0주</span></td>
-            </tr>
-          </tbody>
+                <tbody id="sens-tbody"></tbody>
               </table>
             </div>
           </div>
@@ -2371,15 +1476,15 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <div class="form-grid-3" style="margin-bottom:10px;">
             <div class="field">
               <label for="in-realized">누적 실현손익 (원) <span class="tag-edit">원장</span></label>
-              <input type="number" id="in-realized" step="1000">
+              <input type="number" id="in-realized" step="1000" />
             </div>
             <div class="field">
               <label for="in-trade-fees">누적 매매수수료 (원) <span class="tag-edit">원장</span></label>
-              <input type="number" id="in-trade-fees" step="100" min="0">
+              <input type="number" id="in-trade-fees" step="100" min="0" />
             </div>
             <div class="field">
               <label for="in-fx-fees">누적 환전비용 (원) <span class="tag-edit">원장</span></label>
-              <input type="number" id="in-fx-fees" step="100" min="0">
+              <input type="number" id="in-fx-fees" step="100" min="0" />
             </div>
           </div>
 
@@ -2403,21 +1508,21 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
               </div>
               <div class="field">
                 <label for="exec-shares">실제 체결 수량 (주)</label>
-                <input type="number" id="exec-shares" min="0" step="1" value="0">
+                <input type="number" id="exec-shares" min="0" step="1" value="0" />
               </div>
               <div class="field">
                 <label for="exec-price">실제 체결 단가 ($)</label>
-                <input type="number" id="exec-price" min="0" step="0.01">
+                <input type="number" id="exec-price" min="0" step="0.01" />
               </div>
               <div class="field">
                 <label for="exec-fx">정산 환율 (원/$)</label>
-                <input type="number" id="exec-fx" min="1" step="0.1">
+                <input type="number" id="exec-fx" min="1" step="0.1" />
               </div>
               <div class="field">
                 <label for="exec-trade-fee" id="lbl-exec-fee">매매 수수료 / 환전비 (매수원가 포함)</label>
                 <div style="display:flex; gap:6px;">
-                  <input type="number" id="exec-trade-fee" min="0" step="10" value="0" placeholder="수수료">
-                  <input type="number" id="exec-fx-fee" min="0" step="10" value="0" placeholder="환전비">
+                  <input type="number" id="exec-trade-fee" min="0" step="10" value="0" placeholder="수수료" />
+                  <input type="number" id="exec-fx-fee" min="0" step="10" value="0" placeholder="환전비" />
                 </div>
               </div>
             </div>
@@ -2449,7 +1554,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                   <th class="text-center">삭제</th>
                 </tr>
               </thead>
-              <tbody id="logs-tbody"><tr><td colspan="10" style="text-align:center; padding:18px; color:#94a3b8;">아직 기록된 실제 체결 내역이나 스냅샷이 없습니다.</td></tr></tbody>
+              <tbody id="logs-tbody"></tbody>
             </table>
           </div>
         </div>
@@ -2460,7 +1565,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <div>
               <h2 class="card-title">
                 8. 투자 원금 vs 현재 평가자산 누적 추이
-                <span class="badge badge-info tabular" data-bind="chart-gap-pill" style="background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border);">+53,750원 (+0.54%)</span>
+                <span class="badge badge-info tabular" data-bind="chart-gap-pill">+0원 (+0.00%)</span>
               </h2>
               <div class="card-sub">포인트를 클릭하거나 마우스를 올리면 시점별 투자 원금(점선)과 평가자산(실선)이 표시됩니다.</div>
             </div>
@@ -2472,15 +1577,15 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <svg class="chart-svg" data-bind="equity-svg" viewBox="0 0 920 230" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="eqGradDetail" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20"></stop>
-                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0"></stop>
+                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20" />
+                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0" />
                 </linearGradient>
               </defs>
-              <g data-bind="svg-grid"><line x1="72" x2="896" y1="202.0" y2="202.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="206.0" text-anchor="end" fill="#64748b" font-size="11">999만</text><line x1="72" x2="896" y1="155.5" y2="155.5" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="159.5" text-anchor="end" fill="#64748b" font-size="11">1,001만</text><line x1="72" x2="896" y1="109.0" y2="109.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="113.0" text-anchor="end" fill="#64748b" font-size="11">1,003만</text><line x1="72" x2="896" y1="62.5" y2="62.5" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="66.5" text-anchor="end" fill="#64748b" font-size="11">1,004만</text><line x1="72" x2="896" y1="16.0" y2="16.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="20.0" text-anchor="end" fill="#64748b" font-size="11">1,006만</text><text x="72.0" y="223" text-anchor="start" fill="#64748b" font-size="11">원금 기준</text><text x="896.0" y="223" text-anchor="end" fill="#64748b" font-size="11">현재</text></g>
-              <path data-bind="svg-area" fill="url(#eqGradDetail)" d="M 72.0 181.7 L 896.0 36.3 L 896.0 202.0 L 72.0 202.0 Z"></path>
-              <path data-bind="svg-principal" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6,5" stroke-linecap="round" d="M 72.0 181.7 L 896.0 181.7"></path>
-              <path data-bind="svg-equity" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M 72.0 181.7 L 896.0 36.3"></path>
-              <g data-bind="svg-dots"><circle cx="72.0" cy="181.7" r="3.2" fill="#64748b"></circle><circle cx="72.0" cy="181.7" r="4.2" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6" style="cursor: pointer;"></circle><circle cx="896.0" cy="181.7" r="3.2" fill="#64748b"></circle><circle cx="896.0" cy="36.3" r="5.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6" style="cursor: pointer;"></circle></g>
+              <g data-bind="svg-grid"></g>
+              <path data-bind="svg-area" fill="url(#eqGradDetail)" d="" />
+              <path data-bind="svg-principal" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6,5" stroke-linecap="round" d="" />
+              <path data-bind="svg-equity" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="" />
+              <g data-bind="svg-dots"></g>
             </svg>
             <div class="legend-row">
               <span class="legend-item"><span style="width:18px; border-top:2px dashed #64748b;"></span>투자 원금 (점선)</span>
@@ -2502,8 +1607,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <h2 id="logic-title" style="margin:2px 0 0; font-size:15.5px; font-weight:800;">전술적 70:30 확장형 · 200일선 추세필터 로직 상세 안내</h2>
         </div>
         <div style="display:flex; gap:6px;">
-          <button type="button" class="btn btn-primary copy-logic-btn" style="min-height:38px;" onclick="window.copyLogicText &amp;&amp; window.copyLogicText()">📋 로직 내용 복사</button>
-          <button type="button" class="btn" style="min-height:38px; min-width:38px;" onclick="window.closeLogicModal &amp;&amp; window.closeLogicModal()">✕</button>
+          <button type="button" class="btn btn-primary copy-logic-btn" style="min-height:38px;" onclick="window.copyLogicText && window.copyLogicText()">📋 로직 내용 복사</button>
+          <button type="button" class="btn" style="min-height:38px; min-width:38px;" onclick="window.closeLogicModal && window.closeLogicModal()">✕</button>
         </div>
       </div>
 
@@ -2520,9 +1625,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <h3>② 200일선·RSI 우선순위 &amp; ③ 매수 예산 음수 방지 클램핑</h3>
           <ul>
             <li><strong>200일선 하회 최우선:</strong> <code>현재가 &lt; 200일선</code>이면 약세 현금 유보율(예: 30% 또는 35%)이 최우선 적용되며 <code>RSI ≤ 28</code> 완화 규칙은 비활성화됩니다. 신규 매수 목표 비율도 절반(강매수 18%→9%, 일반매수 8%→4%)으로 축소됩니다.</li>
-            <li><strong>매수 예산 공식:</strong> <code>매수예산 = max(0, min(A, B, C))</code><br>
-              · <code>A = 가용현금 − (총평가자산 × 유효최소현금율)</code><br>
-              · <code>B = (총평가자산 × 유효최대주식율) − 주식평가액</code><br>
+            <li><strong>매수 예산 공식:</strong> <code>매수예산 = max(0, min(A, B, C))</code><br/>
+              · <code>A = 가용현금 − (총평가자산 × 유효최소현금율)</code><br/>
+              · <code>B = (총평가자산 × 유효최대주식율) − 주식평가액</code><br/>
               · <code>C = 총평가자산 × 신호목표비율</code> (강매수 18%/9%, 일반매수 8%/4%)</li>
           </ul>
         </div>
@@ -2547,14 +1652,14 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       </div>
 
       <div class="modal-foot">
-        <button type="button" class="btn btn-primary copy-logic-btn" onclick="window.copyLogicText &amp;&amp; window.copyLogicText()">📋 로직 내용 복사</button>
-        <button type="button" class="btn" onclick="window.closeLogicModal &amp;&amp; window.closeLogicModal()">닫기</button>
+        <button type="button" class="btn btn-primary copy-logic-btn" onclick="window.copyLogicText && window.copyLogicText()">📋 로직 내용 복사</button>
+        <button type="button" class="btn" onclick="window.closeLogicModal && window.closeLogicModal()">닫기</button>
       </div>
     </div>
   </div>
 
   <!-- 토스트 알림 -->
-  <div class="toast" id="toast" role="status" aria-live="polite">시세 자동조회 실패: 공개 시세 서버 연결 지연 (잠시 후 다시 시도)</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
@@ -2816,7 +1921,72 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         return { price, prevClose, prev2Close, bbUp, bbLo, ma50, ma200, rsi };
       }
 
+      async function fetchWithTimeout(url, timeoutMs) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 6500) : null;
+        try {
+          return await fetch(url, controller ? { signal: controller.signal } : undefined);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      function parseStooqCsvBars(csvText, refDate) {
+        const lines = String(csvText || '').trim().split(/\r?\n/);
+        if (lines.length < 2) return [];
+        const bars = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',');
+          if (cols.length < 5) continue;
+          const dStr = String(cols[0] || '').trim();
+          const closeVal = parseFloat(cols[4]);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dStr) && Number.isFinite(closeVal) && closeVal > 0) {
+            bars.push({ date: dStr, close: closeVal });
+          }
+        }
+        bars.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+        const filtered = bars.filter((b) => b.date <= refDate);
+        return filtered.length > 0 ? filtered : bars;
+      }
+
       async function fetchYahooNoKey(symbol, refDate) {
+        // 1순위: Stooq 일봉 CSV (API 키 불필요, 미국 ETF는 .us 접미사 사용)
+        const stooqSymbol = `${String(symbol || 'TQQQ').toLowerCase()}.us`;
+        const stooqDirectUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(stooqSymbol)}&i=d`;
+        const stooqSources = [
+          stooqDirectUrl,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(stooqDirectUrl)}`,
+          `https://corsproxy.io/?${encodeURIComponent(stooqDirectUrl)}`
+        ];
+
+        for (const srcUrl of stooqSources) {
+          try {
+            const res = await fetchWithTimeout(srcUrl, 6000);
+            if (!res || !res.ok) continue;
+            const text = await res.text();
+            const targetBars = parseStooqCsvBars(text, refDate);
+            if (targetBars.length >= 3) {
+              let fetchedFx = null;
+              try {
+                const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 4500);
+                if (fxRes && fxRes.ok) {
+                  const fxJson = await fxRes.json();
+                  if (fxJson && fxJson.rates && Number.isFinite(Number(fxJson.rates.KRW))) {
+                    fetchedFx = Number(Number(fxJson.rates.KRW).toFixed(1));
+                  }
+                }
+              } catch (_) {}
+
+              return {
+                usedDate: targetBars[0].date,
+                closesNewestFirst: targetBars.slice(0, 260).map((b) => b.close),
+                fetchedFx
+              };
+            }
+          } catch (_) {}
+        }
+
+        // 2순위: Yahoo Finance 차트 API + 다중 프록시
         const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1y`;
         const proxyBuilders = [
           (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
@@ -2827,8 +1997,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         let chartResult = null;
         for (const buildProxy of proxyBuilders) {
           try {
-            const res = await fetch(buildProxy(yUrl));
-            if (!res.ok) continue;
+            const res = await fetchWithTimeout(buildProxy(yUrl), 6500);
+            if (!res || !res.ok) continue;
             const json = await res.json();
             const r = json && json.chart && Array.isArray(json.chart.result) ? json.chart.result[0] : null;
             if (r && Array.isArray(r.timestamp) && r.indicators && Array.isArray(r.indicators.quote)) {
@@ -2860,8 +2030,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         let fetchedFx = null;
         try {
-          const fxRes = await fetch('https://open.er-api.com/v6/latest/USD');
-          if (fxRes.ok) {
+          const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 4500);
+          if (fxRes && fxRes.ok) {
             const fxJson = await fxRes.json();
             if (fxJson && fxJson.rates && Number.isFinite(Number(fxJson.rates.KRW))) {
               fetchedFx = Number(Number(fxJson.rates.KRW).toFixed(1));
@@ -4231,5 +3401,5 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       fetchMarketDataForDate(false);
     })();
   </script>
-
-</body></html>
+</body>
+</html>
