@@ -1635,6 +1635,7 @@
 
       const STORAGE_KEY = 'tqqq_tactical7030_folder_v9';
       const LEGACY_KEYS = ['tqqq_tactical7030_folder_v8', 'tqqq_tactical7030_folder_v7', 'tqqq_tactical7030_folder_v6', 'tqqq_tactical7030_tabs_v5', 'tqqq_tactical7030_final_v4', 'tqqq_tactical7030_v3', 'tqqq_tactical6040_v2', 'tqqq_bal6040_v1'];
+      const MARKET_CACHE_TTL_MS = 1000 * 60 * 15; // 15분 캐시로 반복 조회 지연 및 호출 제한 완화
 
       const RATIO_7030 = { targetStockPct: 70, minCashPct: 15, oversoldCashPct: 10, bearMinCashPct: 30 };
 
@@ -1650,6 +1651,7 @@
         apiProvider: 'NOKEY',
         apiKey: '',
         apiStatusText: '무료 자동조회 준비됨 (수동 입력 또는 시세조회 가능)',
+        marketCache: {},
         dailySnapshots: {},
         ticker: 'TQQQ',
         customTicker: '',
@@ -1792,6 +1794,7 @@
           if (!/^\d{4}-\d{2}-\d{2}$/.test(String(merged.refDate || ''))) {
             merged.refDate = getLocalDateStr();
           }
+          if (!merged.marketCache || typeof merged.marketCache !== 'object') merged.marketCache = {};
           if (!merged.dailySnapshots || typeof merged.dailySnapshots !== 'object') merged.dailySnapshots = {};
           if (!Array.isArray(merged.history) || merged.history.length === 0) {
             merged.history = JSON.parse(JSON.stringify(DEFAULT_STATE.history));
@@ -1919,9 +1922,9 @@
 
       async function fetchWithTimeout(url, timeoutMs) {
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 6000) : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 3200) : null;
         try {
-          return await fetch(url, controller ? { signal: controller.signal } : undefined);
+          return await fetch(url, controller ? { signal: controller.signal, cache: 'no-store' } : { cache: 'no-store' });
         } finally {
           if (timer) clearTimeout(timer);
         }
@@ -1996,7 +1999,7 @@
       async function fetchUsdKrwRate() {
         const sources = [
           async () => {
-            const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 4000);
+            const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 2600);
             if (!res || !res.ok) throw new Error('er-api');
             const j = await res.json();
             const rate = Number(j && j.rates && j.rates.KRW);
@@ -2004,7 +2007,7 @@
             return Number(rate.toFixed(1));
           },
           async () => {
-            const res = await fetchWithTimeout('https://api.frankfurter.app/latest?from=USD&to=KRW', 4000);
+            const res = await fetchWithTimeout('https://api.frankfurter.app/latest?from=USD&to=KRW', 2600);
             if (!res || !res.ok) throw new Error('frankfurter');
             const j = await res.json();
             const rate = Number(j && j.rates && j.rates.KRW);
@@ -2024,38 +2027,39 @@
         const stooqUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(stooqSymbol)}&i=d`;
         const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1y`;
 
+        // 응답이 빠른 직접/프록시 경로를 병렬 경합시켜 가장 먼저 성공한 데이터를 채택
         const candidateTasks = [
           async () => {
-            const res = await fetchWithTimeout(stooqUrl, 4500);
+            const res = await fetchWithTimeout(stooqUrl, 2800);
             if (!res || !res.ok) throw new Error('stooq direct');
             const bars = parseStooqCsvBars(await res.text(), refDate);
             if (bars.length < 3) throw new Error('short csv');
             return bars;
           },
           async () => {
-            const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(stooqUrl)}`, 5500);
-            if (!res || !res.ok) throw new Error('stooq allorigins');
-            const bars = parseStooqCsvBars(await res.text(), refDate);
-            if (bars.length < 3) throw new Error('short csv');
-            return bars;
-          },
-          async () => {
-            const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(stooqUrl)}`, 5500);
+            const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(stooqUrl)}`, 3200);
             if (!res || !res.ok) throw new Error('stooq corsproxy');
             const bars = parseStooqCsvBars(await res.text(), refDate);
             if (bars.length < 3) throw new Error('short csv');
             return bars;
           },
           async () => {
-            const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`, 5500);
-            if (!res || !res.ok) throw new Error('yahoo allorigins');
+            const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(stooqUrl)}`, 3600);
+            if (!res || !res.ok) throw new Error('stooq allorigins');
+            const bars = parseStooqCsvBars(await res.text(), refDate);
+            if (bars.length < 3) throw new Error('short csv');
+            return bars;
+          },
+          async () => {
+            const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`, 3200);
+            if (!res || !res.ok) throw new Error('yahoo corsproxy');
             const bars = parseYahooJsonBars(await res.json(), refDate);
             if (bars.length < 3) throw new Error('short yahoo');
             return bars;
           },
           async () => {
-            const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`, 5500);
-            if (!res || !res.ok) throw new Error('yahoo corsproxy');
+            const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`, 3600);
+            if (!res || !res.ok) throw new Error('yahoo allorigins');
             const bars = parseYahooJsonBars(await res.json(), refDate);
             if (bars.length < 3) throw new Error('short yahoo');
             return bars;
@@ -2073,21 +2077,7 @@
           fetchedFx
         };
       }
-
-      function setFetchButtonsBusy(busy) {
-        ['btn-fetch-market', 'btn-fetch-market-detail', 'btn-today'].forEach((id) => {
-          const btn = document.getElementById(id);
-          if (!btn) return;
-          btn.disabled = busy;
-          if (id === 'btn-fetch-market' || id === 'btn-fetch-market-detail') {
-            btn.textContent = busy
-              ? '⏳ 조회 중...'
-              : (id === 'btn-fetch-market' ? '🔄 시세조회' : '🔄 지금 시세·지표 불러오기');
-          }
-        });
-      }
-
-      async function fetchMarketDataForDate(silentOnFail) {
+      async function fetchMarketDataForDate(silentOnFail, forceRefresh) {
         if (isFetchingMarket) return false;
         isFetchingMarket = true;
         setFetchButtonsBusy(true);
@@ -2098,6 +2088,32 @@
         const symbol = state.ticker === 'CUSTOM'
           ? (String(state.customTicker || '').trim().toUpperCase() || 'TQQQ')
           : (state.ticker || 'TQQQ');
+
+        const cacheKey = `${provider}|${symbol}|${refDate}`;
+        const cached = state.marketCache && state.marketCache[cacheKey];
+        if (!forceRefresh && cached && (Date.now() - Number(cached.ts || 0)) < MARKET_CACHE_TTL_MS && Array.isArray(cached.closesNewestFirst) && cached.closesNewestFirst.length >= 3) {
+          const calcInd = computeIndicatorsFromCloses(cached.closesNewestFirst);
+          state.price = Number(calcInd.price);
+          state.prevClose = Number(calcInd.prevClose);
+          state.prev2Close = Number(calcInd.prev2Close);
+          state.bbUp = Number(calcInd.bbUp);
+          state.bbLo = Number(calcInd.bbLo);
+          state.ma50 = Number(calcInd.ma50);
+          state.ma200 = Number(calcInd.ma200);
+          state.rsi = Number(calcInd.rsi);
+          if (cached.fetchedFx && cached.fetchedFx > 500) state.fx = Number(cached.fetchedFx);
+          const fxInfo = cached.fetchedFx ? ` · 환율 ${state.fx.toLocaleString('ko-KR')}원` : '';
+          state.apiStatusText = `${symbol} 캐시 반영 (${cached.usedDate} · 현재가 $${state.price.toFixed(2)}${fxInfo})`;
+          syncInputsFromState();
+          saveState(false);
+          render(true);
+          isFetchingMarket = false;
+          setFetchButtonsBusy(false);
+          if (!silentOnFail) {
+            showToast(`${symbol} (${cached.usedDate}) 최근 조회 캐시 데이터를 즉시 반영했습니다.`);
+          }
+          return true;
+        }
 
         const statusEl = document.getElementById('ro-api-status');
         if (statusEl) statusEl.value = `${symbol} (${refDate}) 시세·지표 조회 중...`;
@@ -2114,7 +2130,7 @@
             fetchedFx = noKeyRes.fetchedFx;
           } else if (provider === 'TWELVEDATA') {
             const tsUrl = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=1day&outputsize=260&apikey=${encodeURIComponent(apiKey)}`;
-            const res = await fetchWithTimeout(tsUrl, 7000);
+            const res = await fetchWithTimeout(tsUrl, 4500);
             const data = await res.json();
             if (data.status === 'error' || !Array.isArray(data.values) || data.values.length === 0) {
               throw new Error(data.message || 'Twelve Data 응답 오류');
@@ -2125,7 +2141,7 @@
             closesNewestFirst = targetBars.map((b) => parseFloat(b.close)).filter((v) => Number.isFinite(v) && v > 0);
 
             try {
-              const fxRes = await fetchWithTimeout(`https://api.twelvedata.com/exchange_rate?symbol=USD/KRW&apikey=${encodeURIComponent(apiKey)}`, 5000);
+              const fxRes = await fetchWithTimeout(`https://api.twelvedata.com/exchange_rate?symbol=USD/KRW&apikey=${encodeURIComponent(apiKey)}`, 3200);
               const fxData = await fxRes.json();
               if (fxData && Number.isFinite(parseFloat(fxData.rate))) {
                 fetchedFx = Number(parseFloat(fxData.rate).toFixed(1));
@@ -2133,7 +2149,7 @@
             } catch (_) {}
           } else {
             const avUrl = `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(symbol)}&outputsize=compact&apikey=${encodeURIComponent(apiKey)}`;
-            const res = await fetchWithTimeout(avUrl, 7000);
+            const res = await fetchWithTimeout(avUrl, 4500);
             const data = await res.json();
             const series = data['Time Series (Daily)'];
             if (!series || typeof series !== 'object') {
@@ -2146,7 +2162,7 @@
             closesNewestFirst = targetDates.slice(0, 260).map((d) => parseFloat(series[d]['4. close'])).filter((v) => Number.isFinite(v) && v > 0);
 
             try {
-              const fxRes = await fetchWithTimeout(`https://www.alphavantage.co/query?function=CURRENCY_EXCHANGE_RATE&from_currency=USD&to_currency=KRW&apikey=${encodeURIComponent(apiKey)}`, 5000);
+              const fxRes = await fetchWithTimeout(`https://www.alphavantage.co/query?function=CURRENCY_EXCHANGE_RATE&from_currency=USD&to_currency=KRW&apikey=${encodeURIComponent(apiKey)}`, 3200);
               const fxData = await fxRes.json();
               const rateStr = fxData?.['Realtime Currency Exchange Rate']?.['5. Exchange Rate'];
               if (rateStr && Number.isFinite(parseFloat(rateStr))) {
@@ -2158,6 +2174,13 @@
           if (closesNewestFirst.length < 3) {
             throw new Error('일봉 데이터가 부족합니다.');
           }
+
+          state.marketCache[cacheKey] = {
+            ts: Date.now(),
+            usedDate,
+            closesNewestFirst,
+            fetchedFx
+          };
 
           const calcInd = computeIndicatorsFromCloses(closesNewestFirst);
           state.price = Number(calcInd.price);
@@ -2180,11 +2203,24 @@
           }
           return true;
         } catch (err) {
+          const fallbackSnap = state.dailySnapshots && state.dailySnapshots[refDate];
+          if (fallbackSnap && Number(fallbackSnap.price) > 0) {
+            Object.assign(state, fallbackSnap);
+            state.apiStatusText = `외부 지연 → ${refDate} 저장 스냅샷 적용 (${symbol} $${Number(state.price).toFixed(2)})`;
+            syncInputsFromState();
+            saveState(false);
+            render(true);
+            if (!silentOnFail) {
+              showToast('외부 시세 서버가 지연되어 저장된 날짜 스냅샷으로 대체했습니다.');
+            }
+            return true;
+          }
+
           const msg = err && err.message ? err.message : '조회 실패';
-          state.apiStatusText = `조회 지연 (${msg}) · 현재 입력값 유지`;
+          state.apiStatusText = `외부 서버 지연 (${msg}) · 무료 API 키 설정 또는 수동 입력 권장`;
           if (statusEl) statusEl.value = state.apiStatusText;
           if (!silentOnFail) {
-            showToast('외부 시세 서버 응답이 지연되어 현재 입력값이 그대로 유지됩니다.');
+            showToast('무료 공용 프록시 응답이 지연됩니다. 세부 탭에서 무료 API 키를 넣거나 직접 입력하세요.');
           }
           return false;
         } finally {
@@ -3062,14 +3098,14 @@
         const fetchBtn = document.getElementById('btn-fetch-market');
         if (fetchBtn) {
           fetchBtn.addEventListener('click', () => {
-            fetchMarketDataForDate(false);
+            fetchMarketDataForDate(false, true);
           });
         }
 
         const fetchDetailBtn = document.getElementById('btn-fetch-market-detail');
         if (fetchDetailBtn) {
           fetchDetailBtn.addEventListener('click', () => {
-            fetchMarketDataForDate(false);
+            fetchMarketDataForDate(false, true);
           });
         }
 
