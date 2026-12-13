@@ -56,7 +56,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* 상단 고정 저장 바 */
     .topbar {
       position: sticky;
       top: 0;
@@ -141,7 +140,6 @@
       box-shadow: none;
     }
 
-    /* 실제 폴더 / 브라우저 스타일 탭 구조 */
     .folder-wrapper {
       max-width: 1280px;
       margin: 14px auto 28px;
@@ -344,7 +342,6 @@
       font-weight: 600;
     }
 
-    /* 요약 KPI 4열 */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -398,7 +395,6 @@
       transition: width 0.2s ease;
     }
 
-    /* 상단 2단 (오늘의 주문 액션 + 시세/지표 입력) */
     .simple-main-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -412,7 +408,6 @@
       }
     }
 
-    /* 오늘의 종목·수량·금액 히어로 주문 카드 */
     .order-hero {
       border: 2px solid var(--border-strong);
       background: var(--surface-soft);
@@ -478,7 +473,6 @@
       padding: 8px 11px;
     }
 
-    /* 가로 행(Row) 형태 전략 판정 리스트 - 전체 너비를 사용해 좌우로 길게 1줄 표시 */
     .sig-checklist {
       display: flex;
       flex-direction: column;
@@ -488,7 +482,7 @@
 
     .sig-item {
       display: grid;
-      grid-template-columns: 145px 62px 1fr;
+      grid-template-columns: 145px 62px 1fr auto;
       align-items: center;
       gap: 10px;
       padding: 9px 10px;
@@ -497,17 +491,37 @@
       font-size: 12.5px;
     }
 
-    .sig-item.active-buy {
-      background: rgba(254, 242, 242, 0.75);
+    .sig-item.active-buy { background: rgba(254, 242, 242, 0.75); }
+    .sig-item.active-sell { background: rgba(239, 246, 255, 0.8); }
+    .sig-item.blocked { background: rgba(255, 251, 235, 0.8); }
+
+    .sig-item-title {
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
     }
 
-    .sig-item.active-sell {
-      background: rgba(239, 246, 255, 0.8);
+    .sig-item-cond {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      line-height: 1.35;
     }
 
-    .sig-item.blocked {
-      background: rgba(255, 251, 235, 0.8);
+    .sig-item-val {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text);
+      text-align: right;
+      white-space: nowrap;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
     }
+
+    .sig-item.active-buy { background: rgba(254, 242, 242, 0.75); }
+    .sig-item.active-sell { background: rgba(239, 246, 255, 0.8); }
+    .sig-item.blocked { background: rgba(255, 251, 235, 0.8); }
 
     .sig-item-title {
       font-weight: 800;
@@ -538,7 +552,6 @@
     .sig-pill.on-sell { background: var(--sell); color: #fff; }
     .sig-pill.on-block { background: var(--buy); color: #fff; }
 
-    /* 입력 그리드 */
     .compact-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -564,8 +577,9 @@
     @media (max-width: 560px) {
       .kpi-grid { grid-template-columns: 1fr; }
       .compact-grid, .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
-      .sig-item { grid-template-columns: 118px 56px 1fr; gap: 6px; padding: 8px 4px; font-size: 11.5px; }
+      .sig-item { grid-template-columns: 112px 54px 1fr; gap: 6px; padding: 8px 4px; font-size: 11.5px; }
       .sig-item-cond { font-size: 11px; }
+      .sig-item-val { grid-column: 1 / -1; text-align: left; white-space: normal; }
       .folder-tab { padding: 9px 12px; font-size: 12.5px; min-height: 44px; }
       .btn, input, select { min-height: 42px; }
     }
@@ -574,12 +588,6 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
-    }
-
-    .field.span-2 { grid-column: span 2; }
-    .field.span-3 { grid-column: span 3; }
-    @media (max-width: 560px) {
-      .field.span-2, .field.span-3 { grid-column: span 1; }
     }
 
     .field label {
@@ -703,7 +711,6 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
-    /* 테이블 & 그래프 */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -770,7 +777,6 @@
 
     .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 
-    /* 로직 모달 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -878,7 +884,6 @@
 </head>
 <body>
 
-  <!-- 상단 고정 저장 및 기준일 조회 바 -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -912,7 +917,6 @@
     </div>
   </header>
 
-  <!-- 실제 폴더/브라우저 스타일 탭 컨테이너 -->
   <main class="folder-wrapper">
     <div class="folder-tab-bar">
       <div class="folder-tabs" role="tablist" aria-label="대시보드 탭 전환">
@@ -931,12 +935,7 @@
 
     <div class="folder-panel first-tab-active" id="folder-panel">
 
-      <!-- =========================================================
-           탭 1: 📌 심플 요약 · 주문
-      ========================================================== -->
       <section class="tab-pane active" id="pane-simple" role="tabpanel">
-
-        <!-- 1) 현재 보유 자산 현황 -->
         <div class="sub-card tabular">
           <div class="card-header">
             <h2 class="card-title">1. 현재 보유 자산 현황</h2>
@@ -988,9 +987,7 @@
           </div>
         </div>
 
-        <!-- 2) 오늘의 전략 신호(4종 판정 포함) & 주문 가이드 + 3) 기본 잔고·시세 간편 입력 -->
         <div class="simple-main-grid">
-
           <div class="sub-card tabular">
             <div class="card-header">
               <h2 class="card-title">2. 오늘의 전략 신호 &amp; 주문 가이드</h2>
@@ -1032,7 +1029,6 @@
             </div>
           </div>
 
-          <!-- 우측: 심플 탭 기본 잔고 · 시세 간편 입력 -->
           <div class="sub-card">
             <div class="card-header">
               <h2 class="card-title">3. 기본 잔고 · 오늘 시세 간편 입력</h2>
@@ -1086,7 +1082,6 @@
           </div>
         </div>
 
-        <!-- 전략 신호 판정 근거 (전체 너비 1줄 가로형) -->
         <div class="sub-card tabular">
           <div class="card-header" style="margin-bottom:4px; padding-bottom:8px;">
             <h2 class="card-title">판정 근거 · 세부 전략 조건 확인</h2>
@@ -1098,7 +1093,6 @@
           </div>
         </div>
 
-        <!-- 4) 투자 원금 vs 현재 평가자산 누적 선그래프 -->
         <div class="sub-card">
           <div class="card-header">
             <div>
@@ -1134,12 +1128,7 @@
         </div>
       </section>
 
-      <!-- =========================================================
-           탭 2: ⚙️ 세부 설정 · 체결 원장
-      ========================================================== -->
       <section class="tab-pane" id="pane-detail" role="tabpanel">
-
-        <!-- [심플 동일 포함 1] 현재 보유 자산 현황 -->
         <div class="sub-card tabular">
           <div class="card-header">
             <h2 class="card-title">1. 현재 보유 자산 현황</h2>
@@ -1191,7 +1180,6 @@
           </div>
         </div>
 
-        <!-- [심플 동일 포함 2] 오늘의 전략 신호 & 주문 가이드 + 전체 시세·보조지표 입력 -->
         <div class="simple-main-grid">
           <div class="sub-card tabular">
             <div class="card-header">
@@ -1234,7 +1222,6 @@
             </div>
           </div>
 
-          <!-- 우측: 기본 잔고·시세 + 환율·보조지표 6종 전체 입력 -->
           <div class="sub-card">
             <div class="card-header">
               <h2 class="card-title">3. 전체 잔고 · 시세 · 환율 · 보조지표 입력</h2>
@@ -1319,7 +1306,6 @@
           </div>
         </div>
 
-        <!-- 전략 신호 판정 근거 (전체 너비 1줄 가로형) -->
         <div class="sub-card tabular">
           <div class="card-header" style="margin-bottom:4px; padding-bottom:8px;">
             <h2 class="card-title">판정 근거 · 세부 전략 조건 확인</h2>
@@ -1331,7 +1317,6 @@
           </div>
         </div>
 
-        <!-- 4) 70:30 전술 비율 설정 -->
         <div class="sub-card">
           <div class="card-header">
             <h2 class="card-title">4. 전술적 70:30 비율 설정 &amp; 현금 유보율 ↔ 주식 상한 쌍 일치</h2>
@@ -1369,7 +1354,6 @@
           </div>
         </div>
 
-        <!-- 4-2) 무료 API 시세 · 보조지표 자동 연동 설정 -->
         <div class="sub-card">
           <div class="card-header">
             <div>
@@ -1399,7 +1383,6 @@
           </div>
         </div>
 
-        <!-- 5) 매도 당일 매수 잠금 · 익일 반영 현금 · 평단 및 6) 시세 민감도 -->
         <div class="simple-main-grid">
           <div class="sub-card">
             <div class="card-header">
@@ -1463,7 +1446,6 @@
           </div>
         </div>
 
-        <!-- 7) 실제 체결 반영 & 이동평균법 원장 관리 -->
         <div class="sub-card">
           <div class="card-header">
             <div>
@@ -1559,7 +1541,6 @@
           </div>
         </div>
 
-        <!-- [심플 동일 포함 8] 투자 원금 vs 현재 평가자산 누적 선그래프 -->
         <div class="sub-card">
           <div class="card-header">
             <div>
@@ -1598,7 +1579,6 @@
     </div>
   </main>
 
-  <!-- 상세 로직 설명 팝업 모달 -->
   <div class="modal-backdrop" id="logic-modal" role="dialog" aria-modal="true" aria-labelledby="logic-title">
     <div class="modal-card">
       <div class="modal-head">
@@ -1658,7 +1638,6 @@
     </div>
   </div>
 
-  <!-- 토스트 알림 -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -1681,7 +1660,7 @@
         refDate: getLocalDateStr(),
         apiProvider: 'NOKEY',
         apiKey: '',
-        apiStatusText: '오늘 최신 시세 자동조회 중...',
+        apiStatusText: '기본 미리보기 값 적용 중 (수동 입력 또는 시세조회 가능)',
         dailySnapshots: {},
         ticker: 'TQQQ',
         customTicker: '',
@@ -1789,14 +1768,7 @@
           const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), p);
           if (merged.activeTab !== 'detail') merged.activeTab = 'simple';
           merged.refDate = getLocalDateStr();
-          if (!merged.apiKey && (!p.apiProvider || p.apiProvider === 'TWELVEDATA')) {
-            merged.apiProvider = 'NOKEY';
-            merged.apiStatusText = '무료 자동조회 준비됨 (API 키 불필요)';
-          }
           if (!merged.dailySnapshots || typeof merged.dailySnapshots !== 'object') merged.dailySnapshots = {};
-          if (p.totalFees !== undefined && p.tradeFees === undefined) {
-            merged.tradeFees = numOr(p.totalFees, 0);
-          }
           if (!Array.isArray(merged.history) || merged.history.length === 0) {
             merged.history = JSON.parse(JSON.stringify(DEFAULT_STATE.history));
           }
@@ -1950,7 +1922,6 @@
       }
 
       async function fetchYahooNoKey(symbol, refDate) {
-        // 1순위: Stooq 일봉 CSV (API 키 불필요, 미국 ETF는 .us 접미사 사용)
         const stooqSymbol = `${String(symbol || 'TQQQ').toLowerCase()}.us`;
         const stooqDirectUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(stooqSymbol)}&i=d`;
         const stooqSources = [
@@ -1986,7 +1957,6 @@
           } catch (_) {}
         }
 
-        // 2순위: Yahoo Finance 차트 API + 다중 프록시
         const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1y`;
         const proxyBuilders = [
           (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
@@ -2009,7 +1979,7 @@
         }
 
         if (!chartResult) {
-          throw new Error('현재 환경에서 외부 시세 서버에 직접 연결할 수 없습니다. (수동 입력 또는 API 키 연동 가능)');
+          throw new Error('외부 시세 서버 연결 제한 (현재 입력값 기준 계산 유지)');
         }
 
         const timestamps = chartResult.timestamp;
@@ -2046,19 +2016,13 @@
         };
       }
 
-      async function fetchMarketDataForDate(silentIfNoKey) {
+      async function fetchMarketDataForDate(silentOnFail) {
         const apiKey = String(state.apiKey || '').trim();
         const provider = state.apiProvider || 'NOKEY';
         const refDate = state.refDate || getLocalDateStr();
         const symbol = state.ticker === 'CUSTOM'
           ? (String(state.customTicker || '').trim().toUpperCase() || 'TQQQ')
           : (state.ticker || 'TQQQ');
-
-        if ((provider === 'TWELVEDATA' || provider === 'ALPHAVANTAGE') && !apiKey) {
-          if (!silentIfNoKey) {
-            showToast('선택한 제공사의 API 키가 비어 있어 무료 자동조회(키 불필요)로 조회합니다.');
-          }
-        }
 
         const statusEl = document.getElementById('ro-api-status');
         if (statusEl) statusEl.value = `${symbol} (${refDate}) 조회 중...`;
@@ -2135,16 +2099,14 @@
           syncInputsFromState();
           saveState(false);
           render(true);
-          if (!silentIfNoKey) {
-            showToast(`${symbol} (${usedDate} 종가 기준) 시세 및 보조지표 자동 반영 완료`);
-          }
+          showToast(`${symbol} (${usedDate} 종가 기준) 시세 및 보조지표 자동 반영 완료`);
           return true;
         } catch (err) {
           const msg = err && err.message ? err.message : '조회 실패';
-          state.apiStatusText = `조회 오류: ${msg}`;
+          state.apiStatusText = `미리보기/오프라인 기준 유지 (${msg})`;
           if (statusEl) statusEl.value = state.apiStatusText;
-          if (!silentIfNoKey) {
-            showToast('외부 시세 서버 연결이 제한되어 현재 입력값 기준으로 계산합니다.');
+          if (!silentOnFail) {
+            showToast('현재 미리보기 값 기준으로 계산 중입니다. (수동 입력 및 시세조회 가능)');
           }
           return false;
         }
@@ -2652,62 +2614,76 @@
         const s3Blocked = r.isStrongBuy && r.isBuyBlocked;
         const s4Blocked = r.rawBaseBuyTrigger && !r.isBaseBuy;
 
+        const dayPct = r.ret * 100;
+        const dayStr = `${dayPct >= 0 ? '+' : ''}${dayPct.toFixed(2)}%`;
+        const prevPct = r.prevRet * 100;
+        const prevStr = `${prevPct >= 0 ? '+' : ''}${prevPct.toFixed(2)}%`;
+        const ma50GuardLine = r.ma50 * 0.90;
+
         const items = [
           {
             cls: r.isBelow200 ? 'blocked' : '',
             title: '200일선 하회',
             pillCls: r.isBelow200 ? 'on-block' : '',
             pillTxt: r.isBelow200 ? '해당' : '아님',
-            cond: `유보 ${r.bearMinCashPct}% / 상한 ${100 - r.bearMinCashPct}% / 목표비율 50% 축소 (RSI 완화 금지)`
+            cond: `유보 ${r.bearMinCashPct}% / 상한 ${100 - r.bearMinCashPct}% / 목표비율 50% 축소 (RSI 완화 금지)`,
+            curVal: `현재가 ${fmtUsd(r.price)} vs 200일선 ${fmtUsd(r.ma200)}`
           },
           {
             cls: !r.isBelow200 && r.rsi <= 28 ? 'active-buy' : '',
             title: '과매도 RSI≤28',
             pillCls: !r.isBelow200 && r.rsi <= 28 ? 'on-buy' : '',
             pillTxt: !r.isBelow200 && r.rsi <= 28 ? '해당' : '아님',
-            cond: `유보 ${r.oversoldCashPct}% / 상한 ${r.oversoldMaxStockPct}% (정상 추세에서만 적용)`
+            cond: `유보 ${r.oversoldCashPct}% / 상한 ${r.oversoldMaxStockPct}% (정상 추세에서만 적용)`,
+            curVal: `현재 14일 RSI: ${r.rsi.toFixed(1)}`
           },
           {
             cls: r.isStrongSell ? 'active-sell' : '',
             title: '① 대량 익절 신호',
             pillCls: r.isStrongSell ? 'on-sell' : '',
             pillTxt: r.isStrongSell ? '해당' : '아님',
-            cond: `현재가≥BB상단(${fmtUsd(r.bbUp)}) 또는 RSI>68 & 상승 → 과열 45% 축소`
+            cond: `현재가≥BB상단(${fmtUsd(r.bbUp)}) 또는 RSI>68 & 상승 → 과열 45% 축소`,
+            curVal: `현재가 ${fmtUsd(r.price)} · BB상단 ${fmtUsd(r.bbUp)} · RSI ${r.rsi.toFixed(1)}`
           },
           {
             cls: r.isBaseSell ? 'active-sell' : (s2BlockedByStrong ? 'blocked' : ''),
             title: '② +3% 매도 신호',
             pillCls: r.isBaseSell ? 'on-sell' : (s2BlockedByStrong ? 'on-block' : ''),
             pillTxt: r.isBaseSell ? '해당' : (s2BlockedByStrong ? '차단' : '아님'),
-            cond: `당일 등락률 ≥ +3.0% → 최대 150만 원 매도 (대량익절 우선)`
+            cond: `당일 등락률 ≥ +3.0% → 최대 150만 원 매도 (대량익절 우선)`,
+            curVal: `당일 등락률: ${dayStr} (전일 ${fmtUsd(r.prevClose)})`
           },
           {
             cls: r.isStrongBuy ? (s3Blocked ? 'blocked' : 'active-buy') : '',
             title: '③ 강매수 신호',
             pillCls: r.isStrongBuy ? (s3Blocked ? 'on-block' : 'on-buy') : '',
             pillTxt: r.isStrongBuy ? (s3Blocked ? '차단' : '해당') : '아님',
-            cond: `BB하단(${fmtUsd(r.bbLo)}) 이하 또는 (RSI<34 & 하락) → 목표 ${strongBuyPctStr}`
+            cond: `BB하단(${fmtUsd(r.bbLo)}) 이하 또는 (RSI<34 & 하락) → 목표 ${strongBuyPctStr}`,
+            curVal: `현재가 ${fmtUsd(r.price)} · BB하단 ${fmtUsd(r.bbLo)} · RSI ${r.rsi.toFixed(1)}`
           },
           {
             cls: r.isBaseBuy ? (r.isBuyBlocked ? 'blocked' : 'active-buy') : (s4Blocked ? 'blocked' : ''),
             title: '④ 일반매수 신호',
             pillCls: r.isBaseBuy ? (r.isBuyBlocked ? 'on-block' : 'on-buy') : (s4Blocked ? 'on-block' : ''),
             pillTxt: r.isBaseBuy ? (r.isBuyBlocked ? '차단' : '해당') : (s4Blocked ? '차단' : '아님'),
-            cond: `등락률≤-3% & (전일하락 또는 ≤-4.2%) → 목표 ${baseBuyPctStr}`
+            cond: `등락률≤-3% & (전일하락 또는 ≤-4.2%) → 목표 ${baseBuyPctStr}`,
+            curVal: `당일 ${dayStr} · 전일 ${prevStr} (${fmtUsd(r.prevClose)} vs 전전일 ${fmtUsd(r.prev2Close)})`
           },
           {
             cls: r.isMa50Blocked ? 'blocked' : '',
             title: '50일선 -10% 가드',
             pillCls: r.isMa50Blocked ? 'on-block' : '',
             pillTxt: r.isMa50Blocked ? '해당' : '아님',
-            cond: `현재가 < 50일선(${fmtUsd(r.ma50)})×0.90 시 일반매수만 차단, 강매수는 허용`
+            cond: `현재가 < 50일선(${fmtUsd(r.ma50)})×0.90 시 일반매수만 차단, 강매수는 허용`,
+            curVal: `현재가 ${fmtUsd(r.price)} vs 가드선 ${fmtUsd(ma50GuardLine)} (50일선 ${fmtUsd(r.ma50)})`
           },
           {
             cls: r.isBuyBlocked ? 'blocked' : '',
             title: '매도 신호/체결/미체결',
             pillCls: r.isBuyBlocked ? 'on-block' : '',
             pillTxt: r.isBuyBlocked ? '해당' : '아님',
-            cond: '매수 예산 0원, 매도 유입 현금은 익일부터 반영'
+            cond: '매수 예산 0원, 매도 유입 현금은 익일부터 반영',
+            curVal: `매도신호 ${r.hasSellSignal ? 'Y' : 'N'} · 체결 ${r.soldToday ? 'Y' : 'N'} · 미체결 ${r.hasUnfilledSell ? 'Y' : 'N'} · 익일현금 ${fmtKrw(r.nextDayCash)}`
           }
         ];
 
@@ -2716,6 +2692,7 @@
             <div class="sig-item-title">${it.title}</div>
             <span class="sig-pill ${it.pillCls}">${it.pillTxt}</span>
             <div class="sig-item-cond">${it.cond}</div>
+            <div class="sig-item-val tabular">${it.curVal}</div>
           </div>
         `).join('');
 
@@ -2967,7 +2944,7 @@
             if (restored) {
               showToast(`${newDate} 날짜에 저장된 시세·지표 기록을 불러왔습니다.`);
             } else {
-              fetchMarketDataForDate(false);
+              fetchMarketDataForDate(true);
             }
           });
         }
@@ -2981,7 +2958,7 @@
             syncInputsFromState();
             saveState(false);
             render(true);
-            fetchMarketDataForDate(false);
+            fetchMarketDataForDate(true);
           });
         }
 
@@ -3064,7 +3041,7 @@
             saveState(false);
             render(false);
             if (state.ticker !== 'CUSTOM') {
-              fetchMarketDataForDate(false);
+              fetchMarketDataForDate(true);
             }
           });
         });
@@ -3300,7 +3277,7 @@
           syncInputsFromState();
           saveState(true);
           render(true);
-          fetchMarketDataForDate(false);
+          fetchMarketDataForDate(true);
         });
 
         const dlHtmlBtn = document.getElementById('btn-download-html');
@@ -3398,7 +3375,7 @@
       bindEvents();
       render(true);
 
-      fetchMarketDataForDate(false);
+      fetchMarketDataForDate(true);
     })();
   </script>
 </body>
