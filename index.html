@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+<html lang="ko"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>전술적 70:30 확장형 · 200일선 추세필터 주문계산기</title>
   <style>
     :root {
@@ -112,10 +111,28 @@
       color: var(--text-muted);
     }
 
+    .top-actions-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .top-fetch-status {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-height: 17px;
+      line-height: 1.25;
+      text-align: right;
+      padding-right: 2px;
+    }
+
     .top-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: 6px;
     }
 
@@ -239,9 +256,9 @@
       user-select: none;
     }
 
-    .btn:hover:not(:disabled) { background: var(--surface-soft); }
-    .btn:active:not(:disabled) { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn:hover { background: var(--surface-soft); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .btn-save {
       background: var(--ok);
@@ -250,7 +267,7 @@
       font-weight: 800;
       padding: 7px 14px;
     }
-    .btn-save:hover:not(:disabled) { background: #047857; }
+    .btn-save:hover { background: #047857; }
 
     .btn-logic {
       background: #0f172a;
@@ -258,7 +275,7 @@
       color: #fff;
       font-weight: 800;
     }
-    .btn-logic:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
+    .btn-logic:hover { background: var(--primary); border-color: var(--primary); }
 
     .btn-primary {
       background: var(--primary);
@@ -266,14 +283,14 @@
       color: #fff;
       font-weight: 800;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:hover { background: var(--primary-hover); }
 
     .btn-danger {
       color: var(--buy);
       border-color: var(--buy-border);
       background: var(--buy-soft);
     }
-    .btn-danger:hover:not(:disabled) { background: #fee2e2; }
+    .btn-danger:hover { background: #fee2e2; }
 
     .btn-mini {
       min-height: 30px;
@@ -560,6 +577,9 @@
     }
 
     @media (max-width: 560px) {
+      .top-actions-wrap { align-items: flex-start; width: 100%; }
+      .top-fetch-status { text-align: left; }
+      .top-actions { justify-content: flex-start; }
       .kpi-grid { grid-template-columns: 1fr; }
       .compact-grid, .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
       .sig-item { grid-template-columns: 112px 54px 1fr; gap: 6px; padding: 8px 4px; font-size: 11.5px; }
@@ -883,25 +903,28 @@
         </div>
       </div>
 
-      <div class="top-actions">
-        <div class="date-bar-box" title="조회 기준 날짜 선택">
-          <span style="font-size:11px; font-weight:800; color:var(--text-sub); white-space:nowrap;">기준일</span>
-          <input type="date" id="in-ref-date" aria-label="조회 기준 날짜" />
-          <button type="button" class="btn btn-mini" id="btn-today">📅 오늘</button>
-          <button type="button" class="btn btn-primary btn-mini" id="btn-fetch-market">🔄 시세조회</button>
+      <div class="top-actions-wrap">
+        <div id="top-fetch-status-bar" class="top-fetch-status tabular" style="color: var(--primary);">⏳ TQQQ 무료 시세 및 환율 병렬 조회 중...</div>
+        <div class="top-actions">
+          <div class="date-bar-box" title="조회 기준 날짜 선택">
+            <span style="font-size:11px; font-weight:800; color:var(--text-sub); white-space:nowrap;">기준일</span>
+            <input type="date" id="in-ref-date" aria-label="조회 기준 날짜">
+            <button type="button" class="btn btn-mini" id="btn-today">📅 오늘</button>
+            <button type="button" class="btn btn-primary btn-mini" id="btn-fetch-market" disabled="">⏳ 조회중...</button>
+          </div>
+          <button type="button" class="btn btn-save btn-mini" id="btn-save">💾 저장</button>
+          <div class="save-pill tabular">
+            <span class="dot"></span>
+            <span id="save-status-text">준비됨</span>
+          </div>
+          <button type="button" class="btn btn-mini" id="btn-download-html" title="GitHub 업로드용 index.html 파일 다운로드">⬇️ index</button>
+          <button type="button" class="btn btn-mini" id="btn-json-export" title="설정 및 체결원장 JSON 파일 내보내기">📤 JSON 내보내기</button>
+          <label class="btn btn-mini" style="cursor:pointer;" title="백업된 JSON 파일 불러오기">
+            📥 JSON 불러오기
+            <input type="file" id="in-json-import" accept=".json,application/json" style="display:none;">
+          </label>
+          <button type="button" class="btn btn-logic btn-mini" id="btn-logic" onclick="window.openLogicModal &amp;&amp; window.openLogicModal()">📘 로직</button>
         </div>
-        <button type="button" class="btn btn-save btn-mini" id="btn-save">💾 저장</button>
-        <div class="save-pill tabular">
-          <span class="dot"></span>
-          <span id="save-status-text">준비됨</span>
-        </div>
-        <button type="button" class="btn btn-mini" id="btn-download-html" title="GitHub 업로드용 index.html 파일 다운로드">⬇️ index</button>
-        <button type="button" class="btn btn-mini" id="btn-json-export" title="설정 및 체결원장 JSON 파일 내보내기">📤 JSON 내보내기</button>
-        <label class="btn btn-mini" style="cursor:pointer;" title="백업된 JSON 파일 불러오기">
-          📥 JSON 불러오기
-          <input type="file" id="in-json-import" accept=".json,application/json" style="display:none;" />
-        </label>
-        <button type="button" class="btn btn-logic btn-mini" id="btn-logic" onclick="window.openLogicModal && window.openLogicModal()">📘 로직</button>
       </div>
     </div>
   </header>
@@ -929,8 +952,8 @@
           <div class="card-header">
             <h2 class="card-title">1. 현재 보유 자산 현황</h2>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-              <span class="badge-lock" data-bind="ref-date-badge">기준일: -</span>
-              <span class="badge badge-info" data-bind="ticker-summary">종목: TQQQ · 당일 0.00%</span>
+              <span class="badge-lock" data-bind="ref-date-badge">기준일: 2026-12-16</span>
+              <span class="badge badge-info" data-bind="ticker-summary" style="color: var(--buy);">종목: TQQQ · 당일 -3.17%</span>
             </div>
           </div>
 
@@ -940,8 +963,8 @@
                 <span>현재 평가자산 (총자산)</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="tot-eq">0원</div>
-              <div class="kpi-foot" data-bind="vs-principal">원금 0원 대비 +0원 (+0.00%)</div>
+              <div class="kpi-val" data-bind="tot-eq">10,053,750원</div>
+              <div class="kpi-foot c-ok" data-bind="vs-principal">원금 10,000,000원 대비 +53,750원 (+0.54%)</div>
             </div>
 
             <div class="kpi-box">
@@ -949,8 +972,8 @@
                 <span>보유 주식 평가액 &amp; 수량</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="pos-val">0원</div>
-              <div class="kpi-foot" data-bind="pos-detail">보유 0주 · 현재가 $0.00</div>
+              <div class="kpi-val" data-bind="pos-val">7,053,750원</div>
+              <div class="kpi-foot" data-bind="pos-detail">보유 60주 · 현재가 $82.50</div>
             </div>
 
             <div class="kpi-box">
@@ -958,8 +981,8 @@
                 <span>보유 현금 (가용 + 익일예정)</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="cash-val">0원</div>
-              <div class="kpi-foot" data-bind="cash-detail">당일 가용 0원 · 익일예정 0원</div>
+              <div class="kpi-val" data-bind="cash-val">3,000,000원</div>
+              <div class="kpi-foot" data-bind="cash-detail">당일 가용 3,000,000원 · 익일예정 0원</div>
             </div>
 
             <div class="kpi-box">
@@ -967,11 +990,11 @@
                 <span>현재 비중 (주식 : 현금)</span>
                 <span class="badge badge-info" data-bind="drift-badge">목표 70:30</span>
               </div>
-              <div class="kpi-val" data-bind="ratio-text">0.0% : 100.0%</div>
+              <div class="kpi-val" data-bind="ratio-text">70.2% : 29.8%</div>
               <div class="progress-track">
-                <div class="progress-fill" data-bind="ratio-bar" style="width:0%;"></div>
+                <div class="progress-fill" data-bind="ratio-bar" style="width: 70.1604%;"></div>
               </div>
-              <div class="kpi-foot" data-bind="unrealized">평가손익: +0원 (+0.00%)</div>
+              <div class="kpi-foot c-ok" data-bind="unrealized">평가손익: +85,500원 (+1.23%)</div>
             </div>
           </div>
         </div>
@@ -983,36 +1006,36 @@
               <span class="badge badge-info" data-bind="sig-mode-tag">장 마감 직전 예상</span>
             </div>
 
-            <div class="order-hero" data-bind="order-hero">
+            <div class="order-hero hero-buy" data-bind="order-hero">
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-                <span class="badge badge-info" data-bind="action-badge" style="font-size:12.5px; padding:5px 10px;">관망</span>
-                <span style="font-size:11.5px; font-weight:800; color:var(--text-sub);" data-bind="guard-note">추세·유보선 정상</span>
+                <span class="badge badge-danger" data-bind="action-badge" style="font-size:12.5px; padding:5px 10px;">일반매수 신호 (목표 8%)</span>
+                <span style="font-size:11.5px; font-weight:800; color:var(--text-sub);" data-bind="guard-note">유보 15% · 상한 85%</span>
               </div>
 
               <div class="hero-big-row">
                 <div>
                   <div style="font-size:11px; font-weight:700; color:var(--text-muted);">대상 종목 · 매매 방향</div>
-                  <div class="hero-ticker" data-bind="hero-title">TQQQ · 주문 대기</div>
+                  <div class="hero-ticker" data-bind="hero-title">TQQQ · 매수 (BUY)</div>
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:11px; font-weight:700; color:var(--text-muted);">실행 주문 수량</div>
-                  <div class="hero-qty" data-bind="hero-qty">0주</div>
+                  <div class="hero-qty c-buy" data-bind="hero-qty">6주</div>
                 </div>
               </div>
 
               <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:12.5px;">
-                <span>예상 주문금액: <strong data-bind="hero-krw">0원</strong> (<strong data-bind="hero-usd">$0.00</strong>)</span>
-                <span class="card-sub" data-bind="hero-budget">한도: 0원</span>
+                <span>예상 주문금액: <strong data-bind="hero-krw">705,375원</strong> (<strong data-bind="hero-usd">$495.00</strong>)</span>
+                <span class="card-sub" data-bind="hero-budget">유효 매수한도: 804,300원</span>
               </div>
 
               <div class="split-mini-grid">
                 <div class="split-mini-box">
-                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp1-lbl">1차 지정가 (50% · 현재가)</div>
-                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp1-val">-</div>
+                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp1-lbl">1차 매수 (50% · 현재가)</div>
+                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp1-val">3주 @ $82.50</div>
                 </div>
                 <div class="split-mini-box">
-                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp2-lbl">2차 지정가 (50% · -1%/+1%)</div>
-                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp2-val">-</div>
+                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp2-lbl">2차 매수 (50% · -1.0%)</div>
+                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp2-val">3주 @ $81.68</div>
                 </div>
               </div>
             </div>
@@ -1036,32 +1059,32 @@
 
               <div class="field" data-bind="custom-ticker-wrap" style="display:none;">
                 <label>티커명 <span class="tag-edit">입력</span></label>
-                <input type="text" data-field="customTicker" placeholder="예: UPRO" />
+                <input type="text" data-field="customTicker" placeholder="예: UPRO">
               </div>
 
               <div class="field">
                 <label>투자 원금 (원) <span class="tag-edit">입력</span></label>
-                <input type="text" inputmode="numeric" class="krw-comma-input" data-krw-field="principal" />
+                <input type="text" inputmode="numeric" class="krw-comma-input" data-field="principal" data-krw-field="principal">
               </div>
 
               <div class="field">
                 <label>보유 현금 (원) <span class="tag-edit">입력</span></label>
-                <input type="text" inputmode="numeric" class="krw-comma-input" data-krw-field="cash" />
+                <input type="text" inputmode="numeric" class="krw-comma-input" data-field="cash" data-krw-field="cash">
               </div>
 
               <div class="field">
                 <label>보유 수량 (주) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="shares" step="1" min="0" />
+                <input type="number" data-field="shares" step="1" min="0">
               </div>
 
               <div class="field">
                 <label>현재가 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="price" step="0.01" min="0.01" />
+                <input type="number" data-field="price" step="0.01" min="0.01">
               </div>
 
               <div class="field">
                 <label>전일 종가 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="prevClose" step="0.01" min="0.01" />
+                <input type="number" data-field="prevClose" step="0.01" min="0.01">
               </div>
             </div>
 
@@ -1074,12 +1097,66 @@
         <div class="sub-card tabular">
           <div class="card-header" style="margin-bottom:4px; padding-bottom:8px;">
             <h2 class="card-title">판정 근거 · 세부 전략 조건 확인</h2>
-            <span class="card-sub" data-bind="abc-line">현금여력 0원 · 상한여력 0원 · 신호목표 0원</span>
+            <span class="card-sub" data-bind="abc-line">현금여력 1,491,938원 · 상한여력 1,491,938원 · 신호목표 804,300원</span>
           </div>
-          <div class="sig-checklist" data-bind="sig-checklist" style="margin-top:0; border-top:none;"></div>
-          <div style="margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:var(--text-sub);" data-bind="post-line">
-            체결 후 예상 주식비중: 0.0%
+          <div class="sig-checklist" data-bind="sig-checklist" style="margin-top:0; border-top:none;">
+          <div class="sig-item ">
+            <div class="sig-item-title">200일선 하회</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">유보 30% / 상한 70% / 목표비율 50% 축소 (RSI 완화 금지)</div>
+            <div class="sig-item-val tabular">현재가 $82.50 vs 200일선 $76.50</div>
           </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">과매도 RSI≤28</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">유보 10% / 상한 90% (정상 추세에서만 적용)</div>
+            <div class="sig-item-val tabular">현재 14일 RSI: 41.2</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">① 대량 익절 신호</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">현재가≥BB상단($89.80) 또는 RSI&gt;68 &amp; 상승 → 과열 45% 축소</div>
+            <div class="sig-item-val tabular">현재가 $82.50 · BB상단 $89.80 · RSI 41.2</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">② +3% 매도 신호</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">당일 등락률 ≥ +3.0% → 최대 150만 원 매도 (대량익절 우선)</div>
+            <div class="sig-item-val tabular">당일 등락률: -3.17% (전일 $85.20)</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">③ 강매수 신호</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">BB하단($79.10) 이하 또는 (RSI&lt;34 &amp; 하락) → 목표 18.0%</div>
+            <div class="sig-item-val tabular">현재가 $82.50 · BB하단 $79.10 · RSI 41.2</div>
+          </div>
+        
+          <div class="sig-item active-buy">
+            <div class="sig-item-title">④ 일반매수 신호</div>
+            <span class="sig-pill on-buy">해당</span>
+            <div class="sig-item-cond">등락률≤-3% &amp; (전일하락 또는 ≤-4.2%) → 목표 8.0%</div>
+            <div class="sig-item-val tabular">당일 -3.17% · 전일 -1.05% ($85.20 vs 전전일 $86.10)</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">50일선 -10% 가드</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">현재가 &lt; 50일선($81.40)×0.90 시 일반매수만 차단, 강매수는 허용</div>
+            <div class="sig-item-val tabular">현재가 $82.50 vs 가드선 $73.26 (50일선 $81.40)</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">매도 신호/체결/미체결</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">매수 예산 0원, 매도 유입 현금은 익일부터 반영</div>
+            <div class="sig-item-val tabular">매도신호 N · 체결 N · 미체결 N · 익일현금 0원</div>
+          </div>
+        </div>
+          <div style="margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:var(--text-sub);" data-bind="post-line">체결 후 예상 주식비중: 77.2% (66주)</div>
         </div>
 
         <div class="sub-card">
@@ -1087,7 +1164,7 @@
             <div>
               <h2 class="card-title">
                 4. 투자 원금 vs 현재 평가자산 누적 추이
-                <span class="badge badge-info tabular" data-bind="chart-gap-pill">+0원 (+0.00%)</span>
+                <span class="badge badge-info tabular" data-bind="chart-gap-pill" style="background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border);">+53,750원 (+0.54%)</span>
               </h2>
               <div class="card-sub">포인트를 클릭하거나 마우스를 올리면 시점별 투자 원금(점선)과 평가자산(실선)이 표시됩니다.</div>
             </div>
@@ -1099,15 +1176,15 @@
             <svg class="chart-svg" data-bind="equity-svg" viewBox="0 0 920 230" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="eqGradSimple" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20" />
-                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0" />
+                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20"></stop>
+                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0"></stop>
                 </linearGradient>
               </defs>
-              <g data-bind="svg-grid"></g>
-              <path data-bind="svg-area" fill="url(#eqGradSimple)" d="" />
-              <path data-bind="svg-principal" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6,5" stroke-linecap="round" d="" />
-              <path data-bind="svg-equity" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="" />
-              <g data-bind="svg-dots"></g>
+              <g data-bind="svg-grid"><line x1="72" x2="896" y1="202.0" y2="202.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="206.0" text-anchor="end" fill="#64748b" font-size="11">999만</text><line x1="72" x2="896" y1="155.5" y2="155.5" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="159.5" text-anchor="end" fill="#64748b" font-size="11">1,001만</text><line x1="72" x2="896" y1="109.0" y2="109.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="113.0" text-anchor="end" fill="#64748b" font-size="11">1,003만</text><line x1="72" x2="896" y1="62.5" y2="62.5" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="66.5" text-anchor="end" fill="#64748b" font-size="11">1,004만</text><line x1="72" x2="896" y1="16.0" y2="16.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="20.0" text-anchor="end" fill="#64748b" font-size="11">1,006만</text><text x="72.0" y="223" text-anchor="start" fill="#64748b" font-size="11">원금 기준</text><text x="896.0" y="223" text-anchor="end" fill="#64748b" font-size="11">현재</text></g>
+              <path data-bind="svg-area" fill="url(#eqGradSimple)" d="M 72.0 181.7 L 896.0 36.3 L 896.0 202.0 L 72.0 202.0 Z"></path>
+              <path data-bind="svg-principal" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6,5" stroke-linecap="round" d="M 72.0 181.7 L 896.0 181.7"></path>
+              <path data-bind="svg-equity" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M 72.0 181.7 L 896.0 36.3"></path>
+              <g data-bind="svg-dots"><circle cx="72.0" cy="181.7" r="3.2" fill="#64748b"></circle><circle cx="72.0" cy="181.7" r="4.2" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6" style="cursor: pointer;"></circle><circle cx="896.0" cy="181.7" r="3.2" fill="#64748b"></circle><circle cx="896.0" cy="36.3" r="5.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6" style="cursor: pointer;"></circle></g>
             </svg>
             <div class="legend-row">
               <span class="legend-item"><span style="width:18px; border-top:2px dashed #64748b;"></span>투자 원금 (점선)</span>
@@ -1122,8 +1199,8 @@
           <div class="card-header">
             <h2 class="card-title">1. 현재 보유 자산 현황</h2>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-              <span class="badge-lock" data-bind="ref-date-badge">기준일: -</span>
-              <span class="badge badge-info" data-bind="ticker-summary">종목: TQQQ · 당일 0.00%</span>
+              <span class="badge-lock" data-bind="ref-date-badge">기준일: 2026-12-16</span>
+              <span class="badge badge-info" data-bind="ticker-summary" style="color: var(--buy);">종목: TQQQ · 당일 -3.17%</span>
             </div>
           </div>
 
@@ -1133,8 +1210,8 @@
                 <span>현재 평가자산 (총자산)</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="tot-eq">0원</div>
-              <div class="kpi-foot" data-bind="vs-principal">원금 0원 대비 +0원 (+0.00%)</div>
+              <div class="kpi-val" data-bind="tot-eq">10,053,750원</div>
+              <div class="kpi-foot c-ok" data-bind="vs-principal">원금 10,000,000원 대비 +53,750원 (+0.54%)</div>
             </div>
 
             <div class="kpi-box">
@@ -1142,8 +1219,8 @@
                 <span>보유 주식 평가액 &amp; 수량</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="pos-val">0원</div>
-              <div class="kpi-foot" data-bind="pos-detail">보유 0주 · 현재가 $0.00</div>
+              <div class="kpi-val" data-bind="pos-val">7,053,750원</div>
+              <div class="kpi-foot" data-bind="pos-detail">보유 60주 · 현재가 $82.50</div>
             </div>
 
             <div class="kpi-box">
@@ -1151,8 +1228,8 @@
                 <span>보유 현금 (가용 + 익일예정)</span>
                 <span class="badge-lock">읽기전용</span>
               </div>
-              <div class="kpi-val" data-bind="cash-val">0원</div>
-              <div class="kpi-foot" data-bind="cash-detail">당일 가용 0원 · 익일예정 0원</div>
+              <div class="kpi-val" data-bind="cash-val">3,000,000원</div>
+              <div class="kpi-foot" data-bind="cash-detail">당일 가용 3,000,000원 · 익일예정 0원</div>
             </div>
 
             <div class="kpi-box">
@@ -1160,11 +1237,11 @@
                 <span>현재 비중 (주식 : 현금)</span>
                 <span class="badge badge-info" data-bind="drift-badge">목표 70:30</span>
               </div>
-              <div class="kpi-val" data-bind="ratio-text">0.0% : 100.0%</div>
+              <div class="kpi-val" data-bind="ratio-text">70.2% : 29.8%</div>
               <div class="progress-track">
-                <div class="progress-fill" data-bind="ratio-bar" style="width:0%;"></div>
+                <div class="progress-fill" data-bind="ratio-bar" style="width: 70.1604%;"></div>
               </div>
-              <div class="kpi-foot" data-bind="unrealized">평가손익: +0원 (+0.00%)</div>
+              <div class="kpi-foot c-ok" data-bind="unrealized">평가손익: +85,500원 (+1.23%)</div>
             </div>
           </div>
         </div>
@@ -1176,36 +1253,36 @@
               <span class="badge badge-info" data-bind="sig-mode-tag">장 마감 직전 예상</span>
             </div>
 
-            <div class="order-hero" data-bind="order-hero">
+            <div class="order-hero hero-buy" data-bind="order-hero">
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-                <span class="badge badge-info" data-bind="action-badge" style="font-size:12.5px; padding:5px 10px;">관망</span>
-                <span style="font-size:11.5px; font-weight:800; color:var(--text-sub);" data-bind="guard-note">추세·유보선 정상</span>
+                <span class="badge badge-danger" data-bind="action-badge" style="font-size:12.5px; padding:5px 10px;">일반매수 신호 (목표 8%)</span>
+                <span style="font-size:11.5px; font-weight:800; color:var(--text-sub);" data-bind="guard-note">유보 15% · 상한 85%</span>
               </div>
 
               <div class="hero-big-row">
                 <div>
                   <div style="font-size:11px; font-weight:700; color:var(--text-muted);">대상 종목 · 매매 방향</div>
-                  <div class="hero-ticker" data-bind="hero-title">TQQQ · 주문 대기</div>
+                  <div class="hero-ticker" data-bind="hero-title">TQQQ · 매수 (BUY)</div>
                 </div>
                 <div style="text-align:right;">
                   <div style="font-size:11px; font-weight:700; color:var(--text-muted);">실행 주문 수량</div>
-                  <div class="hero-qty" data-bind="hero-qty">0주</div>
+                  <div class="hero-qty c-buy" data-bind="hero-qty">6주</div>
                 </div>
               </div>
 
               <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:12.5px;">
-                <span>예상 주문금액: <strong data-bind="hero-krw">0원</strong> (<strong data-bind="hero-usd">$0.00</strong>)</span>
-                <span class="card-sub" data-bind="hero-budget">한도: 0원</span>
+                <span>예상 주문금액: <strong data-bind="hero-krw">705,375원</strong> (<strong data-bind="hero-usd">$495.00</strong>)</span>
+                <span class="card-sub" data-bind="hero-budget">유효 매수한도: 804,300원</span>
               </div>
 
               <div class="split-mini-grid">
                 <div class="split-mini-box">
-                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp1-lbl">1차 지정가 (50% · 현재가)</div>
-                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp1-val">-</div>
+                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp1-lbl">1차 매수 (50% · 현재가)</div>
+                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp1-val">3주 @ $82.50</div>
                 </div>
                 <div class="split-mini-box">
-                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp2-lbl">2차 지정가 (50% · -1%/+1%)</div>
-                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp2-val">-</div>
+                  <div style="font-size:11.5px; font-weight:700; color:var(--text-sub);" data-bind="sp2-lbl">2차 매수 (50% · -1.0%)</div>
+                  <div style="font-size:13.5px; font-weight:800;" data-bind="sp2-val">3주 @ $81.68</div>
                 </div>
               </div>
             </div>
@@ -1229,67 +1306,67 @@
 
               <div class="field" data-bind="custom-ticker-wrap" style="display:none;">
                 <label>티커명 <span class="tag-edit">입력</span></label>
-                <input type="text" data-field="customTicker" placeholder="예: UPRO" />
+                <input type="text" data-field="customTicker" placeholder="예: UPRO">
               </div>
 
               <div class="field">
                 <label>투자 원금 (원) <span class="tag-edit">입력</span></label>
-                <input type="text" inputmode="numeric" class="krw-comma-input" data-krw-field="principal" />
+                <input type="text" inputmode="numeric" class="krw-comma-input" data-field="principal" data-krw-field="principal">
               </div>
 
               <div class="field">
                 <label>가용 현금 (원) <span class="tag-edit">입력</span></label>
-                <input type="text" inputmode="numeric" class="krw-comma-input" data-krw-field="cash" />
+                <input type="text" inputmode="numeric" class="krw-comma-input" data-field="cash" data-krw-field="cash">
               </div>
 
               <div class="field">
                 <label>보유 수량 (주) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="shares" step="1" min="0" />
+                <input type="number" data-field="shares" step="1" min="0">
               </div>
 
               <div class="field">
                 <label>현재가 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="price" step="0.01" min="0.01" />
+                <input type="number" data-field="price" step="0.01" min="0.01">
               </div>
 
               <div class="field">
                 <label>전일 종가 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="prevClose" step="0.01" min="0.01" />
+                <input type="number" data-field="prevClose" step="0.01" min="0.01">
               </div>
 
               <div class="field">
-                <label>전전일 종가 ($) <span class="tag-edit" data-bind="prev-dir">전일하락</span></label>
-                <input type="number" data-field="prev2Close" step="0.01" min="0.01" />
+                <label>전전일 종가 ($) <span class="tag-edit" data-bind="prev-dir">전일-1.0%</span></label>
+                <input type="number" data-field="prev2Close" step="0.01" min="0.01">
               </div>
 
               <div class="field">
                 <label>환율 (원/$) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="fx" step="0.1" min="1" />
+                <input type="number" data-field="fx" step="0.1" min="1">
               </div>
 
               <div class="field">
                 <label>14일 RSI <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="rsi" step="0.1" min="0" max="100" />
+                <input type="number" data-field="rsi" step="0.1" min="0" max="100">
               </div>
 
               <div class="field">
                 <label>BB 상단 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="bbUp" step="0.01" min="0" />
+                <input type="number" data-field="bbUp" step="0.01" min="0">
               </div>
 
               <div class="field">
                 <label>BB 하단 ($) <span class="tag-edit">입력</span></label>
-                <input type="number" data-field="bbLo" step="0.01" min="0" />
+                <input type="number" data-field="bbLo" step="0.01" min="0">
               </div>
 
               <div class="field">
                 <label>50일선 ($) <span class="tag-edit">가드</span></label>
-                <input type="number" data-field="ma50" step="0.01" min="0" />
+                <input type="number" data-field="ma50" step="0.01" min="0">
               </div>
 
               <div class="field">
                 <label>200일선 ($) <span class="tag-edit">추세</span></label>
-                <input type="number" data-field="ma200" step="0.01" min="0" />
+                <input type="number" data-field="ma200" step="0.01" min="0">
               </div>
             </div>
           </div>
@@ -1298,12 +1375,66 @@
         <div class="sub-card tabular">
           <div class="card-header" style="margin-bottom:4px; padding-bottom:8px;">
             <h2 class="card-title">판정 근거 · 세부 전략 조건 확인</h2>
-            <span class="card-sub" data-bind="abc-line">현금여력 0원 · 상한여력 0원 · 신호목표 0원</span>
+            <span class="card-sub" data-bind="abc-line">현금여력 1,491,938원 · 상한여력 1,491,938원 · 신호목표 804,300원</span>
           </div>
-          <div class="sig-checklist" data-bind="sig-checklist" style="margin-top:0; border-top:none;"></div>
-          <div style="margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:var(--text-sub);" data-bind="post-line">
-            체결 후 예상 주식비중: 0.0%
+          <div class="sig-checklist" data-bind="sig-checklist" style="margin-top:0; border-top:none;">
+          <div class="sig-item ">
+            <div class="sig-item-title">200일선 하회</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">유보 30% / 상한 70% / 목표비율 50% 축소 (RSI 완화 금지)</div>
+            <div class="sig-item-val tabular">현재가 $82.50 vs 200일선 $76.50</div>
           </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">과매도 RSI≤28</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">유보 10% / 상한 90% (정상 추세에서만 적용)</div>
+            <div class="sig-item-val tabular">현재 14일 RSI: 41.2</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">① 대량 익절 신호</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">현재가≥BB상단($89.80) 또는 RSI&gt;68 &amp; 상승 → 과열 45% 축소</div>
+            <div class="sig-item-val tabular">현재가 $82.50 · BB상단 $89.80 · RSI 41.2</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">② +3% 매도 신호</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">당일 등락률 ≥ +3.0% → 최대 150만 원 매도 (대량익절 우선)</div>
+            <div class="sig-item-val tabular">당일 등락률: -3.17% (전일 $85.20)</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">③ 강매수 신호</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">BB하단($79.10) 이하 또는 (RSI&lt;34 &amp; 하락) → 목표 18.0%</div>
+            <div class="sig-item-val tabular">현재가 $82.50 · BB하단 $79.10 · RSI 41.2</div>
+          </div>
+        
+          <div class="sig-item active-buy">
+            <div class="sig-item-title">④ 일반매수 신호</div>
+            <span class="sig-pill on-buy">해당</span>
+            <div class="sig-item-cond">등락률≤-3% &amp; (전일하락 또는 ≤-4.2%) → 목표 8.0%</div>
+            <div class="sig-item-val tabular">당일 -3.17% · 전일 -1.05% ($85.20 vs 전전일 $86.10)</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">50일선 -10% 가드</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">현재가 &lt; 50일선($81.40)×0.90 시 일반매수만 차단, 강매수는 허용</div>
+            <div class="sig-item-val tabular">현재가 $82.50 vs 가드선 $73.26 (50일선 $81.40)</div>
+          </div>
+        
+          <div class="sig-item ">
+            <div class="sig-item-title">매도 신호/체결/미체결</div>
+            <span class="sig-pill ">아님</span>
+            <div class="sig-item-cond">매수 예산 0원, 매도 유입 현금은 익일부터 반영</div>
+            <div class="sig-item-val tabular">매도신호 N · 체결 N · 미체결 N · 익일현금 0원</div>
+          </div>
+        </div>
+          <div style="margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:var(--text-sub);" data-bind="post-line">체결 후 예상 주식비중: 77.2% (66주)</div>
         </div>
 
         <div class="sub-card">
@@ -1318,27 +1449,27 @@
           <div class="form-grid-3">
             <div class="field">
               <label for="in-target-stock">목표 주식 비중(%) <span class="tag-edit">참고용</span></label>
-              <input type="number" id="in-target-stock" min="10" max="95" step="1" />
+              <input type="number" id="in-target-stock" min="10" max="95" step="1">
             </div>
             <div class="field">
               <label for="in-min-cash">정상 최소 현금유보(%) <span class="tag-edit">입력</span></label>
-              <input type="number" id="in-min-cash" min="0" max="80" step="1" />
+              <input type="number" id="in-min-cash" min="0" max="80" step="1">
             </div>
             <div class="field">
               <label for="ro-norm-max-stock">정상 주식 비중상한(%) <span class="tag-lock">100%−유보 자동</span></label>
-              <input type="text" id="ro-norm-max-stock" readonly />
+              <input type="text" id="ro-norm-max-stock" readonly="">
             </div>
             <div class="field">
               <label for="in-oversold-cash">정상추세 RSI≤28 유보(%) <span class="tag-edit">입력</span></label>
-              <input type="number" id="in-oversold-cash" min="0" max="50" step="1" />
+              <input type="number" id="in-oversold-cash" min="0" max="50" step="1">
             </div>
             <div class="field">
               <label for="ro-over-max-stock">정상추세 RSI≤28 상한(%) <span class="tag-lock">100%−유보 자동</span></label>
-              <input type="text" id="ro-over-max-stock" readonly />
+              <input type="text" id="ro-over-max-stock" readonly="">
             </div>
             <div class="field">
               <label for="in-bear-min-cash">200일선 하회 유보(%) <span class="tag-edit">최우선유보</span></label>
-              <input type="number" id="in-bear-min-cash" min="5" max="90" step="1" />
+              <input type="number" id="in-bear-min-cash" min="5" max="90" step="1">
             </div>
           </div>
         </div>
@@ -1347,9 +1478,9 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">4-2. 무료 API 시세 · 보조지표 자동 조회 설정 (선택)</h2>
-              <div class="card-sub">무료 API 키를 저장하거나 무료 자동조회를 사용하면 현재가·전일/전전일 종가·BB·50/200일선·RSI·환율을 자동 계산합니다.</div>
+              <div class="card-sub">무료 API 키를 저장하면 상단 [🔄 시세조회] 또는 [📅 오늘] 클릭 시 현재가·전일/전전일 종가·BB·50/200일선·RSI·환율을 자동 계산합니다.</div>
             </div>
-            <button type="button" class="btn btn-primary" style="min-height:34px; padding:4px 11px;" id="btn-fetch-market-detail">🔄 지금 시세·지표 불러오기</button>
+            <button type="button" class="btn btn-primary" style="min-height:34px; padding:4px 11px;" id="btn-fetch-market-detail" disabled="">⏳ 조회중...</button>
           </div>
 
           <div class="form-grid-3">
@@ -1363,11 +1494,11 @@
             </div>
             <div class="field">
               <label for="in-api-key">무료 API Key <span class="tag-lock">선택사항</span></label>
-              <input type="password" id="in-api-key" placeholder="무료 자동조회 선택 시 입력 불필요" autocomplete="off" />
+              <input type="password" id="in-api-key" placeholder="Twelve Data 또는 Alpha Vantage 키 입력" autocomplete="off">
             </div>
             <div class="field">
               <label for="ro-api-status">최근 조회 상태 <span class="tag-lock">상태</span></label>
-              <input type="text" id="ro-api-status" readonly value="무료 자동조회 준비됨 (API 키 불필요)" />
+              <input type="text" id="ro-api-status" readonly="" value="무료 자동조회 준비됨 (API 키 불필요)">
             </div>
           </div>
         </div>
@@ -1385,11 +1516,11 @@
             <div class="form-grid-2" style="margin-bottom:10px;">
               <div class="field">
                 <label for="in-next-cash">익일 반영 예정 매도대금(원) <span class="tag-edit">입력</span></label>
-                <input type="text" inputmode="numeric" class="krw-comma-input" id="in-next-cash" data-krw-field="nextDayCash" />
+                <input type="text" inputmode="numeric" class="krw-comma-input" id="in-next-cash" data-krw-field="nextDayCash">
               </div>
               <div class="field">
                 <label for="in-avg-cost">이동평균 매입단가($) <span class="tag-edit">이동평균</span></label>
-                <input type="number" id="in-avg-cost" min="0" step="0.0001" />
+                <input type="number" id="in-avg-cost" min="0" step="0.0001">
               </div>
             </div>
 
@@ -1399,7 +1530,7 @@
                   <div style="font-size:12px; font-weight:800; color:var(--buy);">오늘 매도 주문 체결됨 (당일 신규 매수 금지)</div>
                   <div style="font-size:11px; color:var(--text-sub);">매도 유입 현금은 익일 반영 예정 칸에 적립됩니다.</div>
                 </div>
-                <input type="checkbox" id="in-sold-today" />
+                <input type="checkbox" id="in-sold-today">
               </label>
 
               <label class="check-row" for="in-pending-sell">
@@ -1407,7 +1538,7 @@
                   <div style="font-size:12px; font-weight:800; color:var(--warn);">미체결 매도 주문 보유 중 (해제 전 매수 보류)</div>
                   <div style="font-size:11px; color:var(--text-sub);">다음 거래일에 매도 신호 해제 및 미체결 매도 없음 확인 후 매수 재개</div>
                 </div>
-                <input type="checkbox" id="in-pending-sell" />
+                <input type="checkbox" id="in-pending-sell">
               </label>
             </div>
           </div>
@@ -1429,7 +1560,47 @@
                     <th class="text-right">주문 수량</th>
                   </tr>
                 </thead>
-                <tbody id="sens-tbody"></tbody>
+                <tbody id="sens-tbody">
+            <tr class="">
+              <td>-2%</td>
+              <td>$80.85</td>
+              <td class="c-buy">-5.11%</td>
+              <td class="c-buy">일반매수</td>
+              <td class="text-right"><span class="c-buy">매수 6주</span></td>
+            </tr>
+          
+            <tr class="">
+              <td>-1%</td>
+              <td>$81.68</td>
+              <td class="c-buy">-4.13%</td>
+              <td class="c-buy">일반매수</td>
+              <td class="text-right"><span class="c-buy">매수 6주</span></td>
+            </tr>
+          
+            <tr class="hl-row">
+              <td>0% (현재)</td>
+              <td>$82.50</td>
+              <td class="c-buy">-3.17%</td>
+              <td class="c-buy">일반매수</td>
+              <td class="text-right"><span class="c-buy">매수 6주</span></td>
+            </tr>
+          
+            <tr class="">
+              <td>+1%</td>
+              <td>$83.33</td>
+              <td class="c-buy">-2.19%</td>
+              <td class="">관망</td>
+              <td class="text-right"><span class="c-muted">0주</span></td>
+            </tr>
+          
+            <tr class="">
+              <td>+2%</td>
+              <td>$84.15</td>
+              <td class="c-buy">-1.23%</td>
+              <td class="">관망</td>
+              <td class="text-right"><span class="c-muted">0주</span></td>
+            </tr>
+          </tbody>
               </table>
             </div>
           </div>
@@ -1447,15 +1618,15 @@
           <div class="form-grid-3" style="margin-bottom:10px;">
             <div class="field">
               <label for="in-realized">누적 실현손익 (원) <span class="tag-edit">원장</span></label>
-              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-realized" data-krw-field="realizedPnl" />
+              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-realized" data-krw-field="realizedPnl">
             </div>
             <div class="field">
               <label for="in-trade-fees">누적 매매수수료 (원) <span class="tag-edit">원장</span></label>
-              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-trade-fees" data-krw-field="tradeFees" />
+              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-trade-fees" data-krw-field="tradeFees">
             </div>
             <div class="field">
               <label for="in-fx-fees">누적 환전비용 (원) <span class="tag-edit">원장</span></label>
-              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-fx-fees" data-krw-field="fxFees" />
+              <input type="text" inputmode="numeric" class="krw-comma-input" id="in-fx-fees" data-krw-field="fxFees">
             </div>
           </div>
 
@@ -1479,21 +1650,21 @@
               </div>
               <div class="field">
                 <label for="exec-shares">실제 체결 수량 (주)</label>
-                <input type="number" id="exec-shares" min="0" step="1" value="0" />
+                <input type="number" id="exec-shares" min="0" step="1" value="0">
               </div>
               <div class="field">
                 <label for="exec-price">실제 체결 단가 ($)</label>
-                <input type="number" id="exec-price" min="0" step="0.01" />
+                <input type="number" id="exec-price" min="0" step="0.01">
               </div>
               <div class="field">
                 <label for="exec-fx">정산 환율 (원/$)</label>
-                <input type="number" id="exec-fx" min="1" step="0.1" />
+                <input type="number" id="exec-fx" min="1" step="0.1">
               </div>
               <div class="field">
                 <label for="exec-trade-fee" id="lbl-exec-fee">매매 수수료 / 환전비 (매수원가 포함)</label>
                 <div style="display:flex; gap:6px;">
-                  <input type="number" id="exec-trade-fee" min="0" step="10" value="0" placeholder="수수료" />
-                  <input type="number" id="exec-fx-fee" min="0" step="10" value="0" placeholder="환전비" />
+                  <input type="number" id="exec-trade-fee" min="0" step="10" value="0" placeholder="수수료">
+                  <input type="number" id="exec-fx-fee" min="0" step="10" value="0" placeholder="환전비">
                 </div>
               </div>
             </div>
@@ -1525,7 +1696,7 @@
                   <th class="text-center">삭제</th>
                 </tr>
               </thead>
-              <tbody id="logs-tbody"></tbody>
+              <tbody id="logs-tbody"><tr><td colspan="10" style="text-align:center; padding:18px; color:#94a3b8;">아직 기록된 실제 체결 내역이나 스냅샷이 없습니다.</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1535,7 +1706,7 @@
             <div>
               <h2 class="card-title">
                 8. 투자 원금 vs 현재 평가자산 누적 추이
-                <span class="badge badge-info tabular" data-bind="chart-gap-pill">+0원 (+0.00%)</span>
+                <span class="badge badge-info tabular" data-bind="chart-gap-pill" style="background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border);">+53,750원 (+0.54%)</span>
               </h2>
               <div class="card-sub">포인트를 클릭하거나 마우스를 올리면 시점별 투자 원금(점선)과 평가자산(실선)이 표시됩니다.</div>
             </div>
@@ -1547,15 +1718,15 @@
             <svg class="chart-svg" data-bind="equity-svg" viewBox="0 0 920 230" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="eqGradDetail" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20" />
-                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0" />
+                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20"></stop>
+                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0"></stop>
                 </linearGradient>
               </defs>
-              <g data-bind="svg-grid"></g>
-              <path data-bind="svg-area" fill="url(#eqGradDetail)" d="" />
-              <path data-bind="svg-principal" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6,5" stroke-linecap="round" d="" />
-              <path data-bind="svg-equity" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="" />
-              <g data-bind="svg-dots"></g>
+              <g data-bind="svg-grid"><line x1="72" x2="896" y1="202.0" y2="202.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="206.0" text-anchor="end" fill="#64748b" font-size="11">999만</text><line x1="72" x2="896" y1="155.5" y2="155.5" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="159.5" text-anchor="end" fill="#64748b" font-size="11">1,001만</text><line x1="72" x2="896" y1="109.0" y2="109.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="113.0" text-anchor="end" fill="#64748b" font-size="11">1,003만</text><line x1="72" x2="896" y1="62.5" y2="62.5" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="66.5" text-anchor="end" fill="#64748b" font-size="11">1,004만</text><line x1="72" x2="896" y1="16.0" y2="16.0" stroke="#e2e8f0" stroke-width="1"></line><text x="64" y="20.0" text-anchor="end" fill="#64748b" font-size="11">1,006만</text><text x="72.0" y="223" text-anchor="start" fill="#64748b" font-size="11">원금 기준</text><text x="896.0" y="223" text-anchor="end" fill="#64748b" font-size="11">현재</text></g>
+              <path data-bind="svg-area" fill="url(#eqGradDetail)" d="M 72.0 181.7 L 896.0 36.3 L 896.0 202.0 L 72.0 202.0 Z"></path>
+              <path data-bind="svg-principal" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6,5" stroke-linecap="round" d="M 72.0 181.7 L 896.0 181.7"></path>
+              <path data-bind="svg-equity" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M 72.0 181.7 L 896.0 36.3"></path>
+              <g data-bind="svg-dots"><circle cx="72.0" cy="181.7" r="3.2" fill="#64748b"></circle><circle cx="72.0" cy="181.7" r="4.2" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6" style="cursor: pointer;"></circle><circle cx="896.0" cy="181.7" r="3.2" fill="#64748b"></circle><circle cx="896.0" cy="36.3" r="5.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6" style="cursor: pointer;"></circle></g>
             </svg>
             <div class="legend-row">
               <span class="legend-item"><span style="width:18px; border-top:2px dashed #64748b;"></span>투자 원금 (점선)</span>
@@ -1576,8 +1747,8 @@
           <h2 id="logic-title" style="margin:2px 0 0; font-size:15.5px; font-weight:800;">전술적 70:30 확장형 · 200일선 추세필터 로직 상세 안내</h2>
         </div>
         <div style="display:flex; gap:6px;">
-          <button type="button" class="btn btn-primary copy-logic-btn" style="min-height:38px;" onclick="window.copyLogicText && window.copyLogicText()">📋 로직 내용 복사</button>
-          <button type="button" class="btn" style="min-height:38px; min-width:38px;" onclick="window.closeLogicModal && window.closeLogicModal()">✕</button>
+          <button type="button" class="btn btn-primary copy-logic-btn" style="min-height:38px;" onclick="window.copyLogicText &amp;&amp; window.copyLogicText()">📋 로직 내용 복사</button>
+          <button type="button" class="btn" style="min-height:38px; min-width:38px;" onclick="window.closeLogicModal &amp;&amp; window.closeLogicModal()">✕</button>
         </div>
       </div>
 
@@ -1594,9 +1765,9 @@
           <h3>② 200일선·RSI 우선순위 &amp; ③ 매수 예산 음수 방지 클램핑</h3>
           <ul>
             <li><strong>200일선 하회 최우선:</strong> <code>현재가 &lt; 200일선</code>이면 약세 현금 유보율(예: 30% 또는 35%)이 최우선 적용되며 <code>RSI ≤ 28</code> 완화 규칙은 비활성화됩니다. 신규 매수 목표 비율도 절반(강매수 18%→9%, 일반매수 8%→4%)으로 축소됩니다.</li>
-            <li><strong>매수 예산 공식:</strong> <code>매수예산 = max(0, min(A, B, C))</code><br/>
-              · <code>A = 가용현금 − (총평가자산 × 유효최소현금율)</code><br/>
-              · <code>B = (총평가자산 × 유효최대주식율) − 주식평가액</code><br/>
+            <li><strong>매수 예산 공식:</strong> <code>매수예산 = max(0, min(A, B, C))</code><br>
+              · <code>A = 가용현금 − (총평가자산 × 유효최소현금율)</code><br>
+              · <code>B = (총평가자산 × 유효최대주식율) − 주식평가액</code><br>
               · <code>C = 총평가자산 × 신호목표비율</code> (강매수 18%/9%, 일반매수 8%/4%)</li>
           </ul>
         </div>
@@ -1621,8 +1792,8 @@
       </div>
 
       <div class="modal-foot">
-        <button type="button" class="btn btn-primary copy-logic-btn" onclick="window.copyLogicText && window.copyLogicText()">📋 로직 내용 복사</button>
-        <button type="button" class="btn" onclick="window.closeLogicModal && window.closeLogicModal()">닫기</button>
+        <button type="button" class="btn btn-primary copy-logic-btn" onclick="window.copyLogicText &amp;&amp; window.copyLogicText()">📋 로직 내용 복사</button>
+        <button type="button" class="btn" onclick="window.closeLogicModal &amp;&amp; window.closeLogicModal()">닫기</button>
       </div>
     </div>
   </div>
@@ -1635,9 +1806,8 @@
 
       const STORAGE_KEY = 'tqqq_tactical7030_folder_v9';
       const LEGACY_KEYS = ['tqqq_tactical7030_folder_v8', 'tqqq_tactical7030_folder_v7', 'tqqq_tactical7030_folder_v6', 'tqqq_tactical7030_tabs_v5', 'tqqq_tactical7030_final_v4', 'tqqq_tactical7030_v3', 'tqqq_tactical6040_v2', 'tqqq_bal6040_v1'];
-      const MARKET_CACHE_TTL_MS = 1000 * 60 * 15; // 15분 캐시로 반복 조회 지연 및 호출 제한 완화
-
       const RATIO_7030 = { targetStockPct: 70, minCashPct: 15, oversoldCashPct: 10, bearMinCashPct: 30 };
+      const MARKET_CACHE_TTL_MS = 10 * 60 * 1000;
 
       function getLocalDateStr(d) {
         const dt = d || new Date();
@@ -1650,9 +1820,9 @@
         refDate: getLocalDateStr(),
         apiProvider: 'NOKEY',
         apiKey: '',
-        apiStatusText: '무료 자동조회 준비됨 (수동 입력 또는 시세조회 가능)',
-        marketCache: {},
+        apiStatusText: '무료 자동조회 준비됨 (API 키 불필요)',
         dailySnapshots: {},
+        marketCache: {},
         ticker: 'TQQQ',
         customTicker: '',
         principal: 10000000,
@@ -1740,9 +1910,9 @@
 
       function setAllKrwInputs(key, value, allowNegative) {
         const num = Math.round(numOr(value, 0));
-        const text = num < 0 && allowNegative
-          ? `-${Math.abs(num).toLocaleString('ko-KR')}`
-          : num.toLocaleString('ko-KR');
+        const text = num === 0 && String(value) === '0'
+          ? '0'
+          : (num !== 0 ? (num < 0 && allowNegative ? `-${Math.abs(num).toLocaleString('ko-KR')}` : num.toLocaleString('ko-KR')) : '0');
         document.querySelectorAll(`[data-krw-field="${key}"]`).forEach((el) => {
           if (document.activeElement !== el) {
             el.value = text;
@@ -1791,11 +1961,9 @@
 
           const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), p);
           if (merged.activeTab !== 'detail') merged.activeTab = 'simple';
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(String(merged.refDate || ''))) {
-            merged.refDate = getLocalDateStr();
-          }
-          if (!merged.marketCache || typeof merged.marketCache !== 'object') merged.marketCache = {};
+          merged.refDate = getLocalDateStr();
           if (!merged.dailySnapshots || typeof merged.dailySnapshots !== 'object') merged.dailySnapshots = {};
+          if (!merged.marketCache || typeof merged.marketCache !== 'object') merged.marketCache = {};
           if (!Array.isArray(merged.history) || merged.history.length === 0) {
             merged.history = JSON.parse(JSON.stringify(DEFAULT_STATE.history));
           }
@@ -1857,6 +2025,30 @@
         if (txt) txt.textContent = text;
       }
 
+      function setTopFetchStatus(text, tone) {
+        const el = document.getElementById('top-fetch-status-bar');
+        if (!el) return;
+        el.textContent = text;
+        if (tone === 'loading') {
+          el.style.color = 'var(--primary)';
+        } else if (tone === 'done') {
+          el.style.color = 'var(--ok)';
+        } else if (tone === 'warn') {
+          el.style.color = 'var(--warn)';
+        } else {
+          el.style.color = 'var(--text-muted)';
+        }
+      }
+
+      function setFetchButtonsBusy(busy) {
+        ['btn-fetch-market', 'btn-fetch-market-detail'].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.disabled = busy;
+          btn.textContent = busy ? '⏳ 조회중...' : (id === 'btn-fetch-market' ? '🔄 시세조회' : '🔄 지금 시세·지표 불러오기');
+        });
+      }
+
       function saveState(showNotify) {
         try {
           recordDailySnapshot();
@@ -1872,9 +2064,10 @@
         }
       }
 
-      function computeIndicatorsFromCloses(closesNewestFirst) {
-        const price = roundCent(closesNewestFirst[0]);
-        const prevClose = roundCent(closesNewestFirst[1] || price);
+      function computeIndicatorsFromCloses(closesNewestFirst, livePriceOverride) {
+        const latestClose = roundCent(closesNewestFirst[0]);
+        const price = livePriceOverride && livePriceOverride > 0 ? roundCent(livePriceOverride) : latestClose;
+        const prevClose = roundCent(closesNewestFirst[1] || latestClose);
         const prev2Close = roundCent(closesNewestFirst[2] || prevClose);
 
         const slice20 = closesNewestFirst.slice(0, 20);
@@ -1922,12 +2115,30 @@
 
       async function fetchWithTimeout(url, timeoutMs) {
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 3200) : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 6000) : null;
         try {
-          return await fetch(url, controller ? { signal: controller.signal, cache: 'no-store' } : { cache: 'no-store' });
+          return await fetch(url, controller ? { signal: controller.signal } : undefined);
         } finally {
           if (timer) clearTimeout(timer);
         }
+      }
+
+      function firstFulfilled(promises) {
+        return new Promise((resolve, reject) => {
+          let pending = promises.length;
+          if (pending === 0) return reject(new Error('조회 가능한 시세 소스가 없습니다.'));
+          let lastErr = new Error('외부 서버 응답 지연');
+          promises.forEach((p) => {
+            Promise.resolve(p).then(
+              (val) => resolve(val),
+              (err) => {
+                lastErr = err;
+                pending -= 1;
+                if (pending === 0) reject(lastErr);
+              }
+            );
+          });
+        });
       }
 
       function parseStooqCsvBars(csvText, refDate) {
@@ -1945,16 +2156,16 @@
         }
         bars.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
         const filtered = bars.filter((b) => b.date <= refDate);
-        return filtered.length > 0 ? filtered : bars;
+        return filtered.length >= 3 ? filtered : bars;
       }
 
-      function parseYahooJsonBars(json, refDate) {
+      function parseYahooChartJson(json, refDate) {
         const r = json && json.chart && Array.isArray(json.chart.result) ? json.chart.result[0] : null;
         if (!r || !Array.isArray(r.timestamp) || !r.indicators || !Array.isArray(r.indicators.quote)) {
-          return [];
+          throw new Error('Yahoo 응답 형식 오류');
         }
         const timestamps = r.timestamp;
-        const closes = (r.indicators.quote[0] && r.indicators.quote[0].close) || [];
+        const closes = r.indicators.quote[0].close || [];
         const bars = [];
         for (let i = 0; i < timestamps.length; i++) {
           const c = closes[i];
@@ -1966,121 +2177,101 @@
         }
         bars.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
         const filtered = bars.filter((b) => b.date <= refDate);
-        return filtered.length > 0 ? filtered : bars;
-      }
+        const targetBars = filtered.length >= 3 ? filtered : bars;
+        if (targetBars.length < 3) throw new Error('일봉 데이터 부족');
 
-      function firstFulfilled(promises) {
-        return new Promise((resolve, reject) => {
-          let settled = false;
-          let failCount = 0;
-          if (!promises.length) {
-            reject(new Error('조회 소스 없음'));
-            return;
-          }
-          promises.forEach((p) => {
-            Promise.resolve(p).then(
-              (val) => {
-                if (!settled && val) {
-                  settled = true;
-                  resolve(val);
-                }
-              },
-              () => {
-                failCount += 1;
-                if (!settled && failCount === promises.length) {
-                  reject(new Error('모든 무료 시세 소스 응답 실패'));
-                }
-              }
-            );
-          });
-        });
+        const meta = r.meta || {};
+        const regPrice = Number(meta.regularMarketPrice);
+        const livePrice = Number.isFinite(regPrice) && regPrice > 0 && refDate >= targetBars[0].date
+          ? roundCent(regPrice)
+          : null;
+
+        return {
+          usedDate: targetBars[0].date,
+          closesNewestFirst: targetBars.slice(0, 260).map((b) => b.close),
+          livePrice
+        };
       }
 
       async function fetchUsdKrwRate() {
-        const sources = [
+        const fxEndpoints = [
           async () => {
-            const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 2600);
-            if (!res || !res.ok) throw new Error('er-api');
+            const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 4000);
+            if (!res || !res.ok) throw new Error('er-api fail');
             const j = await res.json();
-            const rate = Number(j && j.rates && j.rates.KRW);
-            if (!Number.isFinite(rate) || rate < 500 || rate > 3000) throw new Error('invalid rate');
+            const rate = Number(j?.rates?.KRW);
+            if (!Number.isFinite(rate) || rate < 500) throw new Error('invalid fx');
             return Number(rate.toFixed(1));
           },
           async () => {
-            const res = await fetchWithTimeout('https://api.frankfurter.app/latest?from=USD&to=KRW', 2600);
-            if (!res || !res.ok) throw new Error('frankfurter');
+            const res = await fetchWithTimeout('https://api.frankfurter.app/latest?from=USD&to=KRW', 4000);
+            if (!res || !res.ok) throw new Error('frankfurter fail');
             const j = await res.json();
-            const rate = Number(j && j.rates && j.rates.KRW);
-            if (!Number.isFinite(rate) || rate < 500 || rate > 3000) throw new Error('invalid rate');
+            const rate = Number(j?.rates?.KRW);
+            if (!Number.isFinite(rate) || rate < 500) throw new Error('invalid fx');
             return Number(rate.toFixed(1));
           }
         ];
         try {
-          return await firstFulfilled(sources);
+          return await firstFulfilled(fxEndpoints.map((fn) => fn()));
         } catch (_) {
           return null;
         }
       }
 
       async function fetchNoKeyMarket(symbol, refDate) {
-        const stooqSymbol = `${String(symbol || 'TQQQ').toLowerCase()}.us`;
-        const stooqUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(stooqSymbol)}&i=d`;
-        const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1y`;
+        const sym = String(symbol || 'TQQQ').toUpperCase();
+        const stooqDirectUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(sym.toLowerCase() + '.us')}&i=d`;
+        const yahooUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1y`;
+        const yahooUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1y`;
 
-        // 응답이 빠른 직접/프록시 경로를 병렬 경합시켜 가장 먼저 성공한 데이터를 채택
-        const candidateTasks = [
+        const candidates = [
           async () => {
-            const res = await fetchWithTimeout(stooqUrl, 2800);
-            if (!res || !res.ok) throw new Error('stooq direct');
-            const bars = parseStooqCsvBars(await res.text(), refDate);
-            if (bars.length < 3) throw new Error('short csv');
-            return bars;
+            const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl1)}`, 6500);
+            if (!res || !res.ok) throw new Error('allorigins yahoo1 fail');
+            const wrap = await res.json();
+            const parsed = JSON.parse(String(wrap.contents || '{}'));
+            return parseYahooChartJson(parsed, refDate);
           },
           async () => {
-            const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(stooqUrl)}`, 3200);
-            if (!res || !res.ok) throw new Error('stooq corsproxy');
-            const bars = parseStooqCsvBars(await res.text(), refDate);
-            if (bars.length < 3) throw new Error('short csv');
-            return bars;
+            const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(stooqDirectUrl)}`, 6500);
+            if (!res || !res.ok) throw new Error('allorigins stooq fail');
+            const wrap = await res.json();
+            const bars = parseStooqCsvBars(wrap.contents || '', refDate);
+            if (bars.length < 3) throw new Error('stooq empty');
+            return { usedDate: bars[0].date, closesNewestFirst: bars.slice(0, 260).map((b) => b.close), livePrice: null };
           },
           async () => {
-            const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(stooqUrl)}`, 3600);
-            if (!res || !res.ok) throw new Error('stooq allorigins');
-            const bars = parseStooqCsvBars(await res.text(), refDate);
-            if (bars.length < 3) throw new Error('short csv');
-            return bars;
+            const res = await fetchWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(yahooUrl2)}`, 6500);
+            if (!res || !res.ok) throw new Error('corsproxy yahoo2 fail');
+            const json = await res.json();
+            return parseYahooChartJson(json, refDate);
           },
           async () => {
-            const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`, 3200);
-            if (!res || !res.ok) throw new Error('yahoo corsproxy');
-            const bars = parseYahooJsonBars(await res.json(), refDate);
-            if (bars.length < 3) throw new Error('short yahoo');
-            return bars;
-          },
-          async () => {
-            const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`, 3600);
-            if (!res || !res.ok) throw new Error('yahoo allorigins');
-            const bars = parseYahooJsonBars(await res.json(), refDate);
-            if (bars.length < 3) throw new Error('short yahoo');
-            return bars;
+            const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(stooqDirectUrl)}`, 6500);
+            if (!res || !res.ok) throw new Error('codetabs stooq fail');
+            const text = await res.text();
+            const bars = parseStooqCsvBars(text, refDate);
+            if (bars.length < 3) throw new Error('stooq empty');
+            return { usedDate: bars[0].date, closesNewestFirst: bars.slice(0, 260).map((b) => b.close), livePrice: null };
           }
         ];
 
-        const [targetBars, fetchedFx] = await Promise.all([
-          firstFulfilled(candidateTasks),
+        const [chartData, fetchedFx] = await Promise.all([
+          firstFulfilled(candidates.map((fn) => fn())),
           fetchUsdKrwRate()
         ]);
 
         return {
-          usedDate: targetBars[0].date,
-          closesNewestFirst: targetBars.slice(0, 260).map((b) => b.close),
+          usedDate: chartData.usedDate,
+          closesNewestFirst: chartData.closesNewestFirst,
+          livePrice: chartData.livePrice || null,
           fetchedFx
         };
       }
+
       async function fetchMarketDataForDate(silentOnFail, forceRefresh) {
         if (isFetchingMarket) return false;
-        isFetchingMarket = true;
-        setFetchButtonsBusy(true);
 
         const apiKey = String(state.apiKey || '').trim();
         const provider = state.apiProvider || 'NOKEY';
@@ -2089,67 +2280,100 @@
           ? (String(state.customTicker || '').trim().toUpperCase() || 'TQQQ')
           : (state.ticker || 'TQQQ');
 
-        const cacheKey = `${provider}|${symbol}|${refDate}`;
+        const cacheKey = `${provider}:${symbol}:${refDate}`;
         const cached = state.marketCache && state.marketCache[cacheKey];
-        if (!forceRefresh && cached && (Date.now() - Number(cached.ts || 0)) < MARKET_CACHE_TTL_MS && Array.isArray(cached.closesNewestFirst) && cached.closesNewestFirst.length >= 3) {
-          const calcInd = computeIndicatorsFromCloses(cached.closesNewestFirst);
-          state.price = Number(calcInd.price);
-          state.prevClose = Number(calcInd.prevClose);
-          state.prev2Close = Number(calcInd.prev2Close);
-          state.bbUp = Number(calcInd.bbUp);
-          state.bbLo = Number(calcInd.bbLo);
-          state.ma50 = Number(calcInd.ma50);
-          state.ma200 = Number(calcInd.ma200);
+        if (!forceRefresh && cached && (Date.now() - cached.ts < MARKET_CACHE_TTL_MS) && Array.isArray(cached.closesNewestFirst) && cached.closesNewestFirst.length >= 3) {
+          const calcInd = computeIndicatorsFromCloses(cached.closesNewestFirst, cached.livePrice);
+          state.price = roundCent(calcInd.price);
+          state.prevClose = roundCent(calcInd.prevClose);
+          state.prev2Close = roundCent(calcInd.prev2Close);
+          state.bbUp = roundCent(calcInd.bbUp);
+          state.bbLo = roundCent(calcInd.bbLo);
+          state.ma50 = roundCent(calcInd.ma50);
+          state.ma200 = roundCent(calcInd.ma200);
           state.rsi = Number(calcInd.rsi);
           if (cached.fetchedFx && cached.fetchedFx > 500) state.fx = Number(cached.fetchedFx);
-          const fxInfo = cached.fetchedFx ? ` · 환율 ${state.fx.toLocaleString('ko-KR')}원` : '';
-          state.apiStatusText = `${symbol} 캐시 반영 (${cached.usedDate} · 현재가 $${state.price.toFixed(2)}${fxInfo})`;
-          syncInputsFromState();
-          saveState(false);
+          const updatedAt = getNowTime();
+          state.apiStatusText = `${symbol} 캐시 반영 (${cached.usedDate} · 현재가 $${state.price.toFixed(2)} · 전일 $${state.prevClose.toFixed(2)})`;
+          setTopFetchStatus(`업데이트 ${updatedAt} (${symbol} $${state.price.toFixed(2)})`, 'done');
+          syncInputsFromState(true);
           render(true);
-          isFetchingMarket = false;
-          setFetchButtonsBusy(false);
-          if (!silentOnFail) {
-            showToast(`${symbol} (${cached.usedDate}) 최근 조회 캐시 데이터를 즉시 반영했습니다.`);
-          }
           return true;
         }
 
+        isFetchingMarket = true;
+        setFetchButtonsBusy(true);
+
         const statusEl = document.getElementById('ro-api-status');
         if (statusEl) statusEl.value = `${symbol} (${refDate}) 시세·지표 조회 중...`;
+        setTopFetchStatus(`⏳ ${symbol} (${refDate}) 일봉 시세 데이터 요청 중...`, 'loading');
 
         try {
           let closesNewestFirst = [];
           let usedDate = refDate;
+          let livePrice = null;
           let fetchedFx = null;
 
           if (provider === 'NOKEY' || !apiKey) {
+            setTopFetchStatus(`⏳ ${symbol} 무료 시세 및 환율 병렬 조회 중...`, 'loading');
             const noKeyRes = await fetchNoKeyMarket(symbol, refDate);
             usedDate = noKeyRes.usedDate;
             closesNewestFirst = noKeyRes.closesNewestFirst;
+            livePrice = noKeyRes.livePrice;
             fetchedFx = noKeyRes.fetchedFx;
           } else if (provider === 'TWELVEDATA') {
+            setTopFetchStatus(`⏳ Twelve Data에서 ${symbol} 260일 일봉 불러오는 중...`, 'loading');
             const tsUrl = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=1day&outputsize=260&apikey=${encodeURIComponent(apiKey)}`;
-            const res = await fetchWithTimeout(tsUrl, 4500);
+            const res = await fetchWithTimeout(tsUrl, 8000);
             const data = await res.json();
             if (data.status === 'error' || !Array.isArray(data.values) || data.values.length === 0) {
               throw new Error(data.message || 'Twelve Data 응답 오류');
             }
-            const filtered = data.values.filter((bar) => String(bar.datetime || '').slice(0, 10) <= refDate);
-            const targetBars = filtered.length > 0 ? filtered : data.values;
-            usedDate = String(targetBars[0].datetime || refDate).slice(0, 10);
-            closesNewestFirst = targetBars.map((b) => parseFloat(b.close)).filter((v) => Number.isFinite(v) && v > 0);
+            const sortedBars = data.values
+              .map((bar) => ({
+                date: String(bar.datetime || '').slice(0, 10),
+                close: parseFloat(bar.close)
+              }))
+              .filter((b) => /^\d{4}-\d{2}-\d{2}$/.test(b.date) && Number.isFinite(b.close) && b.close > 0)
+              .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
-            try {
-              const fxRes = await fetchWithTimeout(`https://api.twelvedata.com/exchange_rate?symbol=USD/KRW&apikey=${encodeURIComponent(apiKey)}`, 3200);
-              const fxData = await fxRes.json();
-              if (fxData && Number.isFinite(parseFloat(fxData.rate))) {
-                fetchedFx = Number(parseFloat(fxData.rate).toFixed(1));
-              }
-            } catch (_) {}
+            const filtered = sortedBars.filter((b) => b.date <= refDate);
+            const targetBars = filtered.length >= 3 ? filtered : sortedBars;
+            usedDate = targetBars[0].date;
+            closesNewestFirst = targetBars.map((b) => b.close);
+
+            setTopFetchStatus(`⏳ ${symbol} 최근 체결가 및 원/달러 환율 조회 중...`, 'loading');
+            const [priceRes, fxRes] = await Promise.allSettled([
+              fetchWithTimeout(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(apiKey)}`, 5000),
+              fetchWithTimeout(`https://api.twelvedata.com/exchange_rate?symbol=USD/KRW&apikey=${encodeURIComponent(apiKey)}`, 5000)
+            ]);
+
+            if (priceRes.status === 'fulfilled' && priceRes.value && priceRes.value.ok) {
+              try {
+                const pData = await priceRes.value.json();
+                const pNum = parseFloat(pData && pData.price);
+                if (Number.isFinite(pNum) && pNum > 0 && refDate >= usedDate) {
+                  livePrice = roundCent(pNum);
+                }
+              } catch (_) {}
+            }
+
+            if (fxRes.status === 'fulfilled' && fxRes.value && fxRes.value.ok) {
+              try {
+                const fxData = await fxRes.value.json();
+                const rateNum = parseFloat(fxData && fxData.rate);
+                if (Number.isFinite(rateNum) && rateNum > 500) {
+                  fetchedFx = Number(rateNum.toFixed(1));
+                }
+              } catch (_) {}
+            }
+            if (!fetchedFx) {
+              fetchedFx = await fetchUsdKrwRate();
+            }
           } else {
+            setTopFetchStatus(`⏳ Alpha Vantage에서 ${symbol} 일봉 불러오는 중...`, 'loading');
             const avUrl = `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(symbol)}&outputsize=compact&apikey=${encodeURIComponent(apiKey)}`;
-            const res = await fetchWithTimeout(avUrl, 4500);
+            const res = await fetchWithTimeout(avUrl, 8000);
             const data = await res.json();
             const series = data['Time Series (Daily)'];
             if (!series || typeof series !== 'object') {
@@ -2157,45 +2381,53 @@
             }
             const allDates = Object.keys(series).sort().reverse();
             const filteredDates = allDates.filter((d) => d <= refDate);
-            const targetDates = filteredDates.length > 0 ? filteredDates : allDates;
+            const targetDates = filteredDates.length >= 3 ? filteredDates : allDates;
             usedDate = targetDates[0];
             closesNewestFirst = targetDates.slice(0, 260).map((d) => parseFloat(series[d]['4. close'])).filter((v) => Number.isFinite(v) && v > 0);
 
+            setTopFetchStatus(`⏳ 원/달러 환율 조회 중...`, 'loading');
             try {
-              const fxRes = await fetchWithTimeout(`https://www.alphavantage.co/query?function=CURRENCY_EXCHANGE_RATE&from_currency=USD&to_currency=KRW&apikey=${encodeURIComponent(apiKey)}`, 3200);
+              const fxRes = await fetchWithTimeout(`https://www.alphavantage.co/query?function=CURRENCY_EXCHANGE_RATE&from_currency=USD&to_currency=KRW&apikey=${encodeURIComponent(apiKey)}`, 5000);
               const fxData = await fxRes.json();
               const rateStr = fxData?.['Realtime Currency Exchange Rate']?.['5. Exchange Rate'];
               if (rateStr && Number.isFinite(parseFloat(rateStr))) {
                 fetchedFx = Number(parseFloat(rateStr).toFixed(1));
               }
             } catch (_) {}
+            if (!fetchedFx) {
+              fetchedFx = await fetchUsdKrwRate();
+            }
           }
 
           if (closesNewestFirst.length < 3) {
             throw new Error('일봉 데이터가 부족합니다.');
           }
 
+          setTopFetchStatus(`⏳ 볼린저밴드 · 50/200일선 · RSI 보조지표 계산 중...`, 'loading');
           state.marketCache[cacheKey] = {
             ts: Date.now(),
             usedDate,
             closesNewestFirst,
+            livePrice,
             fetchedFx
           };
 
-          const calcInd = computeIndicatorsFromCloses(closesNewestFirst);
-          state.price = Number(calcInd.price);
-          state.prevClose = Number(calcInd.prevClose);
-          state.prev2Close = Number(calcInd.prev2Close);
-          state.bbUp = Number(calcInd.bbUp);
-          state.bbLo = Number(calcInd.bbLo);
-          state.ma50 = Number(calcInd.ma50);
-          state.ma200 = Number(calcInd.ma200);
+          const calcInd = computeIndicatorsFromCloses(closesNewestFirst, livePrice);
+          state.price = roundCent(calcInd.price);
+          state.prevClose = roundCent(calcInd.prevClose);
+          state.prev2Close = roundCent(calcInd.prev2Close);
+          state.bbUp = roundCent(calcInd.bbUp);
+          state.bbLo = roundCent(calcInd.bbLo);
+          state.ma50 = roundCent(calcInd.ma50);
+          state.ma200 = roundCent(calcInd.ma200);
           state.rsi = Number(calcInd.rsi);
           if (fetchedFx && fetchedFx > 500) state.fx = Number(fetchedFx);
 
+          const updatedAt = getNowTime();
           const fxInfo = fetchedFx ? ` · 환율 ${state.fx.toLocaleString('ko-KR')}원` : '';
           state.apiStatusText = `${symbol} 완료 (${usedDate} · 현재가 $${state.price.toFixed(2)} · 전일 $${state.prevClose.toFixed(2)}${fxInfo})`;
-          syncInputsFromState();
+          setTopFetchStatus(`업데이트 ${updatedAt} (${symbol} $${state.price.toFixed(2)})`, 'done');
+          syncInputsFromState(true);
           saveState(false);
           render(true);
           if (!silentOnFail) {
@@ -2206,8 +2438,10 @@
           const fallbackSnap = state.dailySnapshots && state.dailySnapshots[refDate];
           if (fallbackSnap && Number(fallbackSnap.price) > 0) {
             Object.assign(state, fallbackSnap);
+            const updatedAt = getNowTime();
             state.apiStatusText = `외부 지연 → ${refDate} 저장 스냅샷 적용 (${symbol} $${Number(state.price).toFixed(2)})`;
-            syncInputsFromState();
+            setTopFetchStatus(`스냅샷 반영 ${updatedAt} (${refDate})`, 'warn');
+            syncInputsFromState(true);
             saveState(false);
             render(true);
             if (!silentOnFail) {
@@ -2217,10 +2451,11 @@
           }
 
           const msg = err && err.message ? err.message : '조회 실패';
-          state.apiStatusText = `외부 서버 지연 (${msg}) · 무료 API 키 설정 또는 수동 입력 권장`;
+          state.apiStatusText = `조회 지연 (${msg}) · 세부 탭 무료 API 키 설정 시 즉시 안정화`;
+          setTopFetchStatus(`시세 지연 (${msg})`, 'warn');
           if (statusEl) statusEl.value = state.apiStatusText;
           if (!silentOnFail) {
-            showToast('무료 공용 프록시 응답이 지연됩니다. 세부 탭에서 무료 API 키를 넣거나 직접 입력하세요.');
+            showToast(`조회 오류: ${msg}`);
           }
           return false;
         } finally {
@@ -2400,7 +2635,7 @@
         };
       }
 
-      function syncInputsFromState() {
+      function syncInputsFromState(forceOverrideFocused) {
         try {
           const refDateEl = document.getElementById('in-ref-date');
           if (refDateEl) refDateEl.value = state.refDate || getLocalDateStr();
@@ -2408,7 +2643,9 @@
           const apiProvEl = document.getElementById('in-api-provider');
           if (apiProvEl) apiProvEl.value = state.apiProvider || 'NOKEY';
           const apiKeyEl = document.getElementById('in-api-key');
-          if (apiKeyEl) apiKeyEl.value = state.apiKey || '';
+          if (apiKeyEl && (forceOverrideFocused || document.activeElement !== apiKeyEl)) {
+            apiKeyEl.value = state.apiKey || '';
+          }
           const apiStatEl = document.getElementById('ro-api-status');
           if (apiStatEl) {
             apiStatEl.value = state.apiStatusText || '무료 자동조회 준비됨 (API 키 불필요)';
@@ -2417,6 +2654,7 @@
           const textFields = ['customTicker'];
           const krwFields = ['principal', 'cash'];
           const numFields = ['shares', 'price', 'prevClose', 'prev2Close', 'fx', 'rsi', 'bbUp', 'bbLo', 'ma50', 'ma200'];
+          const twoDecFields = new Set(['price', 'prevClose', 'prev2Close', 'bbUp', 'bbLo', 'ma50', 'ma200']);
 
           document.querySelectorAll('[data-field="ticker"]').forEach((el) => {
             el.value = state.ticker || 'TQQQ';
@@ -2434,7 +2672,10 @@
           });
           numFields.forEach((f) => {
             document.querySelectorAll(`[data-field="${f}"]`).forEach((el) => {
-              el.value = state[f];
+              if (forceOverrideFocused || document.activeElement !== el) {
+                const rawV = Number(state[f]);
+                el.value = twoDecFields.has(f) && Number.isFinite(rawV) ? rawV.toFixed(2) : state[f];
+              }
             });
           });
 
@@ -3053,17 +3294,22 @@
       };
 
       function bindEvents() {
-        document.getElementById('tab-simple').addEventListener('click', () => {
-          state.activeTab = 'simple';
-          saveState(false);
-          render(false);
-        });
-
-        document.getElementById('tab-detail').addEventListener('click', () => {
-          state.activeTab = 'detail';
-          saveState(false);
-          render(false);
-        });
+        const tSimple = document.getElementById('tab-simple');
+        const tDetail = document.getElementById('tab-detail');
+        if (tSimple) {
+          tSimple.addEventListener('click', () => {
+            state.activeTab = 'simple';
+            saveState(false);
+            applyFolderTab();
+          });
+        }
+        if (tDetail) {
+          tDetail.addEventListener('click', () => {
+            state.activeTab = 'detail';
+            saveState(false);
+            applyFolderTab();
+          });
+        }
 
         const refDateEl = document.getElementById('in-ref-date');
         if (refDateEl) {
@@ -3071,13 +3317,14 @@
             const newDate = e.target.value || getLocalDateStr();
             state.refDate = newDate;
             const restored = applyDailySnapshotIfExists(newDate);
-            syncInputsFromState();
+            syncInputsFromState(true);
             saveState(false);
             render(true);
             if (restored) {
+              setTopFetchStatus(`스냅샷 복원 (${newDate})`, 'done');
               showToast(`${newDate} 날짜에 저장된 시세·지표 기록을 불러왔습니다.`);
             } else {
-              fetchMarketDataForDate(false);
+              fetchMarketDataForDate(false, true);
             }
           });
         }
@@ -3088,10 +3335,10 @@
             const todayStr = getLocalDateStr();
             state.refDate = todayStr;
             applyDailySnapshotIfExists(todayStr);
-            syncInputsFromState();
+            syncInputsFromState(true);
             saveState(false);
             render(true);
-            fetchMarketDataForDate(false);
+            fetchMarketDataForDate(false, true);
           });
         }
 
@@ -3115,10 +3362,13 @@
             state.apiProvider = e.target.value || 'NOKEY';
             state.apiStatusText = state.apiProvider === 'NOKEY'
               ? '무료 자동조회 준비됨 (API 키 불필요)'
-              : (state.apiKey ? 'API 키 입력됨 ([🔄 시세조회] 가능)' : 'API 키 미입력 시 무료 자동조회로 대체');
+              : (state.apiKey ? 'API 키 입력됨 ([🔄 시세조회] 가능)' : 'API 키를 입력하면 전용 서버로 즉시 조회됩니다');
             const statEl = document.getElementById('ro-api-status');
             if (statEl) statEl.value = state.apiStatusText;
             saveState(false);
+            if (state.apiProvider === 'NOKEY' || state.apiKey) {
+              fetchMarketDataForDate(false, true);
+            }
           });
         }
 
@@ -3126,7 +3376,16 @@
         if (apiKeyEl) {
           apiKeyEl.addEventListener('input', (e) => {
             state.apiKey = String(e.target.value || '').trim();
+            if (state.apiKey && state.apiProvider === 'NOKEY') {
+              state.apiProvider = 'TWELVEDATA';
+              if (apiProvEl) apiProvEl.value = 'TWELVEDATA';
+            }
             saveState(false);
+          });
+          apiKeyEl.addEventListener('change', () => {
+            if (state.apiKey) {
+              fetchMarketDataForDate(false, true);
+            }
           });
         }
 
@@ -3164,11 +3423,6 @@
               const numVal = parseKrwCommaInput(e.target.value, false);
               state[key] = numVal;
               e.target.value = numVal.toLocaleString('ko-KR');
-              document.querySelectorAll(`[data-krw-field="${key}"]`).forEach((other) => {
-                if (other !== e.target && document.activeElement !== other) {
-                  other.value = numVal.toLocaleString('ko-KR');
-                }
-              });
               saveState(false);
               render(true);
             });
@@ -3187,7 +3441,7 @@
             saveState(false);
             render(false);
             if (state.ticker !== 'CUSTOM') {
-              fetchMarketDataForDate(true);
+              fetchMarketDataForDate(true, false);
             }
           });
         });
@@ -3270,7 +3524,7 @@
 
         document.getElementById('btn-apply-7030').addEventListener('click', () => {
           Object.assign(state, RATIO_7030);
-          syncInputsFromState();
+          syncInputsFromState(true);
           saveState(false);
           render(true);
           showToast('70:30 기본 비율 설정(유보 15%↔85% / 과매도 10%↔90% / 하회 30%↔70%)이 적용되었습니다.');
@@ -3375,7 +3629,7 @@
             totEq: eq
           });
 
-          syncInputsFromState();
+          syncInputsFromState(true);
           saveState(false);
           render(false);
         });
@@ -3386,7 +3640,7 @@
           state.nextDayCash = 0;
           state.soldToday = false;
           state.signalMode = 'PRECLOSE';
-          syncInputsFromState();
+          syncInputsFromState(true);
           saveState(false);
           render(true);
 
@@ -3442,10 +3696,10 @@
 
         document.getElementById('btn-reset').addEventListener('click', () => {
           state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-          syncInputsFromState();
+          syncInputsFromState(true);
           saveState(true);
           render(true);
-          fetchMarketDataForDate(true);
+          fetchMarketDataForDate(true, false);
         });
 
         const dlHtmlBtn = document.getElementById('btn-download-html');
@@ -3508,7 +3762,7 @@
                   state.history = JSON.parse(JSON.stringify(DEFAULT_STATE.history));
                 }
                 if (!Array.isArray(state.logs)) state.logs = [];
-                syncInputsFromState();
+                syncInputsFromState(true);
                 saveState(false);
                 render(true);
                 showToast('JSON 백업 데이터를 성공적으로 불러왔습니다.');
@@ -3537,12 +3791,14 @@
         });
       }
 
-      syncInputsFromState();
+      syncInputsFromState(true);
       updateExecFeeLabel();
       if (state.lastSavedAt) updateSaveBadge(`저장됨 ${state.lastSavedAt}`);
       bindEvents();
       render(true);
+
+      fetchMarketDataForDate(true, false);
     })();
   </script>
-</body>
-</html>
+
+</body></html>
