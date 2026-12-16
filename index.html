@@ -952,7 +952,7 @@
           <div class="card-header">
             <h2 class="card-title">1. 현재 보유 자산 현황</h2>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-              <span class="badge-lock" data-bind="ref-date-badge">기준일: 2026-12-16</span>
+              <span class="badge-lock" data-bind="ref-date-badge">기준일: 2026-12-17</span>
               <span class="badge badge-info" data-bind="ticker-summary" style="color: var(--buy);">종목: TQQQ · 당일 -3.17%</span>
             </div>
           </div>
@@ -1137,7 +1137,7 @@
         
           <div class="sig-item active-buy">
             <div class="sig-item-title">④ 일반매수 신호</div>
-            <span class="sig-pill on-buy">해당</span>
+            <span class="sig-pill on-buy">매수</span>
             <div class="sig-item-cond">등락률≤-3% &amp; (전일하락 또는 ≤-4.2%) → 목표 8.0%</div>
             <div class="sig-item-val tabular">당일 -3.17% · 전일 -1.05% ($85.20 vs 전전일 $86.10)</div>
           </div>
@@ -1199,7 +1199,7 @@
           <div class="card-header">
             <h2 class="card-title">1. 현재 보유 자산 현황</h2>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-              <span class="badge-lock" data-bind="ref-date-badge">기준일: 2026-12-16</span>
+              <span class="badge-lock" data-bind="ref-date-badge">기준일: 2026-12-17</span>
               <span class="badge badge-info" data-bind="ticker-summary" style="color: var(--buy);">종목: TQQQ · 당일 -3.17%</span>
             </div>
           </div>
@@ -1415,7 +1415,7 @@
         
           <div class="sig-item active-buy">
             <div class="sig-item-title">④ 일반매수 신호</div>
-            <span class="sig-pill on-buy">해당</span>
+            <span class="sig-pill on-buy">매수</span>
             <div class="sig-item-cond">등락률≤-3% &amp; (전일하락 또는 ≤-4.2%) → 목표 8.0%</div>
             <div class="sig-item-val tabular">당일 -3.17% · 전일 -1.05% ($85.20 vs 전전일 $86.10)</div>
           </div>
@@ -3003,7 +3003,7 @@
             cls: r.isStrongSell ? 'active-sell' : '',
             title: '① 대량 익절 신호',
             pillCls: r.isStrongSell ? 'on-sell' : '',
-            pillTxt: r.isStrongSell ? '해당' : '아님',
+            pillTxt: r.isStrongSell ? '매도' : '아님',
             cond: `현재가≥BB상단(${fmtUsd(r.bbUp)}) 또는 RSI>68 & 상승 → 과열 45% 축소`,
             curVal: `현재가 ${fmtUsd(r.price)} · BB상단 ${fmtUsd(r.bbUp)} · RSI ${r.rsi.toFixed(1)}`
           },
@@ -3011,7 +3011,7 @@
             cls: r.isBaseSell ? 'active-sell' : (s2BlockedByStrong ? 'blocked' : ''),
             title: '② +3% 매도 신호',
             pillCls: r.isBaseSell ? 'on-sell' : (s2BlockedByStrong ? 'on-block' : ''),
-            pillTxt: r.isBaseSell ? '해당' : (s2BlockedByStrong ? '차단' : '아님'),
+            pillTxt: r.isBaseSell ? '매도' : (s2BlockedByStrong ? '차단' : '아님'),
             cond: `당일 등락률 ≥ +3.0% → 최대 150만 원 매도 (대량익절 우선)`,
             curVal: `당일 등락률: ${dayStr} (전일 ${fmtUsd(r.prevClose)})`
           },
@@ -3019,7 +3019,7 @@
             cls: r.isStrongBuy ? (s3Blocked ? 'blocked' : 'active-buy') : '',
             title: '③ 강매수 신호',
             pillCls: r.isStrongBuy ? (s3Blocked ? 'on-block' : 'on-buy') : '',
-            pillTxt: r.isStrongBuy ? (s3Blocked ? '차단' : '해당') : '아님',
+            pillTxt: r.isStrongBuy ? (s3Blocked ? '차단' : '매수') : '아님',
             cond: `BB하단(${fmtUsd(r.bbLo)}) 이하 또는 (RSI<34 & 하락) → 목표 ${strongBuyPctStr}`,
             curVal: `현재가 ${fmtUsd(r.price)} · BB하단 ${fmtUsd(r.bbLo)} · RSI ${r.rsi.toFixed(1)}`
           },
@@ -3027,7 +3027,7 @@
             cls: r.isBaseBuy ? (r.isBuyBlocked ? 'blocked' : 'active-buy') : (s4Blocked ? 'blocked' : ''),
             title: '④ 일반매수 신호',
             pillCls: r.isBaseBuy ? (r.isBuyBlocked ? 'on-block' : 'on-buy') : (s4Blocked ? 'on-block' : ''),
-            pillTxt: r.isBaseBuy ? (r.isBuyBlocked ? '차단' : '해당') : (s4Blocked ? '차단' : '아님'),
+            pillTxt: r.isBaseBuy ? (r.isBuyBlocked ? '차단' : '매수') : (s4Blocked ? '차단' : '아님'),
             cond: `등락률≤-3% & (전일하락 또는 ≤-4.2%) → 목표 ${baseBuyPctStr}`,
             curVal: `당일 ${dayStr} · 전일 ${prevStr} (${fmtUsd(r.prevClose)} vs 전전일 ${fmtUsd(r.prev2Close)})`
           },
