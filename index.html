@@ -2104,61 +2104,6 @@
         }
       }
 
-      async function ghPush(silent) {
-        if (!hasGhReady()) {
-          if (!silent) showToast('세부 설정 탭(4-3)에 비공개 저장소와 토큰을 먼저 입력하세요.');
-          return false;
-        }
-        if (isSyncingGh) return false;
-        isSyncingGh = true;
-        setGhStatus('GitHub에 데이터 올리는 중...');
-        try {
-          const url = `https://api.github.com/repos/${ghCfg.repo}/contents/${ghCfg.path}`;
-          let sha = null;
-          const getRes = await fetch(url, {
-            headers: {
-              'Authorization': `token ${ghCfg.token}`,
-              'Accept': 'application/vnd.github.v3+json'
-            }
-          });
-          if (getRes.ok) {
-            const existing = await getRes.json();
-            sha = existing.sha || null;
-          }
-
-          const payloadStr = JSON.stringify(state, null, 2);
-          const body = {
-            message: `Sync data.json (${getStamp().full})`,
-            content: utf8ToBase64(payloadStr)
-          };
-          if (sha) body.sha = sha;
-
-          const putRes = await fetch(url, {
-            method: 'PUT',
-            headers: {
-              'Authorization': `token ${ghCfg.token}`,
-              'Accept': 'application/vnd.github.v3+json',
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(body)
-          });
-          if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
-
-          const nowStr = getNowTime();
-          setGhStatus(`올리기 완료 (${nowStr})`);
-          setTopFetchStatus(`☁️ GitHub 저장됨 ${nowStr}`, 'done');
-          if (!silent) showToast(`GitHub에 현재 데이터를 동기화했습니다. (${nowStr})`);
-          return true;
-        } catch (err) {
-          const msg = err && err.message ? err.message : '오류';
-          setGhStatus(`올리기 실패 (${msg})`);
-          if (!silent) showToast(`GitHub 올리기 실패: ${msg}`);
-          return false;
-        } finally {
-          isSyncingGh = false;
-        }
-      }
-
       function recordDailySnapshot() {
         try {
           const d = state.refDate || getLocalDateStr();
