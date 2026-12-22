@@ -179,6 +179,7 @@
       display: flex;
       align-items: flex-end;
       gap: 4px;
+      flex-wrap: wrap;
     }
 
     .folder-tab {
@@ -783,6 +784,7 @@
       font-weight: 700;
       color: var(--text-sub);
       margin-top: 6px;
+      flex-wrap: wrap;
     }
 
     .legend-item { display: inline-flex; align-items: center; gap: 6px; }
@@ -941,6 +943,9 @@
         <button type="button" class="folder-tab" id="tab-detail" role="tab" aria-selected="false">
           ⚙️ 세부 설정 · 체결 원장
         </button>
+        <button type="button" class="folder-tab" id="tab-backtest" role="tab" aria-selected="false">
+          📈 백테스트
+        </button>
       </div>
       <div style="display:flex; align-items:center; gap:6px; padding-bottom:6px;">
         <span class="badge badge-ok" id="top-regime-pill">정상 추세 모드</span>
@@ -950,6 +955,7 @@
 
     <div class="folder-panel first-tab-active" id="folder-panel">
 
+      <!-- 탭 1: 심플 요약 · 주문 -->
       <section class="tab-pane active" id="pane-simple" role="tabpanel">
         <div class="sub-card tabular">
           <div class="card-header">
@@ -1143,6 +1149,7 @@
         </div>
       </section>
 
+      <!-- 탭 2: 세부 설정 · 체결 원장 -->
       <section class="tab-pane" id="pane-detail" role="tabpanel">
         <div class="sub-card tabular">
           <div class="card-header">
@@ -1633,6 +1640,161 @@
         </div>
       </section>
 
+      <!-- 탭 3: 백테스트 -->
+      <section class="tab-pane" id="pane-backtest" role="tabpanel">
+        <div class="sub-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">1. 과거 일봉 백테스트 설정 (전략 비교)</h2>
+              <div class="card-sub">전술적 70:30 확장형(현재 계산기 로직), 라오어 무한매수법·VR, 200일선 추세추종, 70:30 정적 리밸런싱을 단순 보유(Buy &amp; Hold)와 비교합니다.</div>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-bt-run">▶ 백테스트 실행</button>
+          </div>
+
+          <div class="form-grid-3" style="margin-bottom:10px;">
+            <div class="field">
+              <label for="bt-ticker">종목 선택 <span class="tag-edit">시뮬레이션</span></label>
+              <select id="bt-ticker">
+                <option value="TQQQ">TQQQ (나스닥 3배)</option>
+                <option value="SOXL">SOXL (반도체 3배)</option>
+                <option value="CUSTOM">현재 직접입력 종목</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bt-strategy">비교 전략 로직 <span class="tag-edit">선택</span></label>
+              <select id="bt-strategy">
+                <option value="TACTICAL7030">전술적 70:30 확장형 (현재 계산기 로직)</option>
+                <option value="LAOER_INF">라오어 무한매수법 (40분할 · V2.2 스타일)</option>
+                <option value="LAOER_VR">라오어 VR (밸류 리밸런싱 · 10거래일 밴드)</option>
+                <option value="MA200_SWITCH">200일선 추세추종 (상회 100% / 하회 현금)</option>
+                <option value="REBAL_7030">70:30 정적 리밸런싱 (±10%p 이탈 복귀)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bt-range">조회 기간 <span class="tag-edit">일봉</span></label>
+              <select id="bt-range">
+                <option value="1y">최근 1년 (약 250거래일)</option>
+                <option value="2y">최근 2년 (약 500거래일)</option>
+                <option value="5y">최근 5년 (약 1,250거래일)</option>
+                <option value="custom">직접 지정 (시작일 ~ 종료일)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-3" style="margin-bottom:10px;">
+            <div class="field">
+              <label for="bt-capital">초기 투자금 (원) <span class="tag-edit">입력</span></label>
+              <input type="text" inputmode="numeric" class="krw-comma-input" id="bt-capital" value="10,000,000" />
+            </div>
+            <div class="field">
+              <label for="bt-init-ratio">초기 주식 비중 (%) <span class="tag-edit">시작비중</span></label>
+              <input type="number" id="bt-init-ratio" min="0" max="100" step="5" value="70" />
+            </div>
+            <div class="field">
+              <label for="bt-fee-bps">매매 수수료 (%) <span class="tag-edit">편도</span></label>
+              <input type="number" id="bt-fee-bps" min="0" max="1" step="0.01" value="0.07" />
+            </div>
+          </div>
+
+          <div class="form-grid-2" id="bt-custom-date-wrap" style="display:none; margin-bottom:10px;">
+            <div class="field">
+              <label for="bt-start-date">시작일 <span class="tag-edit">직접입력</span></label>
+              <input type="date" id="bt-start-date" />
+            </div>
+            <div class="field">
+              <label for="bt-end-date">종료일 <span class="tag-edit">직접입력</span></label>
+              <input type="date" id="bt-end-date" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="bt-status">실행 상태 <span class="tag-lock">상태</span></label>
+            <input type="text" id="bt-status" readonly value="대기 중 ([▶ 백테스트 실행]을 누르세요)" />
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">2. 전략 자산곡선 vs 단순 보유(Buy &amp; Hold) 추이</h2>
+              <div class="card-sub" id="bt-chart-sub">파란 실선: 선택 전략 · 회색 점선: 100% 단순 보유</div>
+            </div>
+            <span class="badge badge-info tabular" id="bt-period-badge">기간 대기 중</span>
+          </div>
+
+          <div class="kpi-grid" style="margin-bottom:12px;">
+            <div class="kpi-box">
+              <div class="kpi-top"><span>전략 최종 자산</span><span class="badge-lock">시뮬</span></div>
+              <div class="kpi-val tabular" id="bt-kpi-eq">-</div>
+              <div class="kpi-foot tabular" id="bt-kpi-ret">수익률 -</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-top"><span>단순 보유 최종 자산</span><span class="badge-lock">비교</span></div>
+              <div class="kpi-val tabular" id="bt-kpi-bh">-</div>
+              <div class="kpi-foot tabular" id="bt-kpi-bh-ret">수익률 -</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-top"><span>전략 최대 낙폭(MDD)</span><span class="badge-lock">리스크</span></div>
+              <div class="kpi-val tabular" id="bt-kpi-mdd">-</div>
+              <div class="kpi-foot tabular" id="bt-kpi-bh-mdd">단순 보유 MDD -</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-top"><span>총 매매 횟수</span><span class="badge-lock">회전율</span></div>
+              <div class="kpi-val tabular" id="bt-kpi-trades">-</div>
+              <div class="kpi-foot tabular" id="bt-kpi-endratio">종료 주식 비중 -</div>
+            </div>
+          </div>
+
+          <div class="chart-shell">
+            <div class="chart-tooltip tabular" id="bt-chart-tooltip"></div>
+            <svg class="chart-svg" id="bt-svg" viewBox="0 0 920 230" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="btGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.20"></stop>
+                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.0"></stop>
+                </linearGradient>
+              </defs>
+              <g id="bt-svg-grid"></g>
+              <path id="bt-svg-area" fill="url(#btGrad)" d=""></path>
+              <path id="bt-svg-bh" fill="none" stroke="#64748b" stroke-width="2.1" stroke-dasharray="6,5" stroke-linecap="round" d=""></path>
+              <path id="bt-svg-eq" fill="none" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d=""></path>
+            </svg>
+            <div class="legend-row">
+              <span class="legend-item"><span style="width:18px; border-top:2px dashed #64748b;"></span>단순 보유 (Buy &amp; Hold)</span>
+              <span class="legend-item"><span style="width:18px; height:3px; background:#1d4ed8; border-radius:2px;"></span><span id="bt-legend-label">전술적 70:30 확장형</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">3. 시뮬레이션 매매 체결 내역 (최근 120건)</h2>
+              <div class="card-sub">선택한 전략 규칙에 따라 실제로 실행된 매수/매도 로그입니다.</div>
+            </div>
+          </div>
+          <div class="table-wrap tabular">
+            <table>
+              <thead>
+                <tr>
+                  <th>일자</th>
+                  <th>구분</th>
+                  <th>사유</th>
+                  <th class="text-right">체결가($)</th>
+                  <th class="text-right">수량(주)</th>
+                  <th class="text-right">수수료(원)</th>
+                  <th class="text-right">주식비중</th>
+                  <th class="text-right">평가자산(원)</th>
+                </tr>
+              </thead>
+              <tbody id="bt-log-tbody">
+                <tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:18px;">백테스트를 실행하면 체결 내역이 표시됩니다.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </div>
   </main>
 
@@ -1768,6 +1930,7 @@
 
       let latestCalc = null;
       let isFetchingMarket = false;
+      let lastBtSeries = [];
 
       function numOr(v, fb) {
         const n = Number(v);
@@ -1858,7 +2021,7 @@
           if (!p || typeof p !== 'object') return JSON.parse(JSON.stringify(DEFAULT_STATE));
 
           const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), p);
-          if (merged.activeTab !== 'detail') merged.activeTab = 'simple';
+          if (merged.activeTab !== 'detail' && merged.activeTab !== 'backtest') merged.activeTab = 'simple';
           merged.refDate = getLocalDateStr();
           if (!merged.dailySnapshots || typeof merged.dailySnapshots !== 'object') merged.dailySnapshots = {};
           if (!merged.marketCache || typeof merged.marketCache !== 'object') merged.marketCache = {};
@@ -2591,24 +2754,35 @@
       }
 
       function applyFolderTab() {
-        const isDetail = state.activeTab === 'detail';
+        const cur = state.activeTab || 'simple';
+        const isSimple = cur === 'simple';
+        const isDetail = cur === 'detail';
+        const isBt = cur === 'backtest';
+
         const tSimple = document.getElementById('tab-simple');
         const tDetail = document.getElementById('tab-detail');
+        const tBt = document.getElementById('tab-backtest');
         const pSimple = document.getElementById('pane-simple');
         const pDetail = document.getElementById('pane-detail');
+        const pBt = document.getElementById('pane-backtest');
         const panel = document.getElementById('folder-panel');
 
         if (tSimple) {
-          tSimple.classList.toggle('active', !isDetail);
-          tSimple.setAttribute('aria-selected', !isDetail ? 'true' : 'false');
+          tSimple.classList.toggle('active', isSimple);
+          tSimple.setAttribute('aria-selected', isSimple ? 'true' : 'false');
         }
         if (tDetail) {
           tDetail.classList.toggle('active', isDetail);
           tDetail.setAttribute('aria-selected', isDetail ? 'true' : 'false');
         }
-        if (pSimple) pSimple.classList.toggle('active', !isDetail);
+        if (tBt) {
+          tBt.classList.toggle('active', isBt);
+          tBt.setAttribute('aria-selected', isBt ? 'true' : 'false');
+        }
+        if (pSimple) pSimple.classList.toggle('active', isSimple);
         if (pDetail) pDetail.classList.toggle('active', isDetail);
-        if (panel) panel.classList.toggle('first-tab-active', !isDetail);
+        if (pBt) pBt.classList.toggle('active', isBt);
+        if (panel) panel.classList.toggle('first-tab-active', isSimple);
       }
 
       function calculateStrategy(st, overridePrice) {
@@ -2759,6 +2933,380 @@
           postCash, postNextDayCash, postShares, postPosVal, postStockRatio,
           statusText, shortText, tone
         };
+      }
+
+      // ===== 백테스트 전용 로직 =====
+      function parseYahooFullBars(json) {
+        const r = json && json.chart && Array.isArray(json.chart.result) ? json.chart.result[0] : null;
+        if (!r || !Array.isArray(r.timestamp) || !r.indicators || !Array.isArray(r.indicators.quote)) {
+          throw new Error('Yahoo 응답 형식 오류');
+        }
+        const timestamps = r.timestamp;
+        const closes = r.indicators.quote[0].close || [];
+        const bars = [];
+        for (let i = 0; i < timestamps.length; i++) {
+          const c = closes[i];
+          if (c !== null && c !== undefined && Number.isFinite(Number(c)) && Number(c) > 0) {
+            const dt = new Date(timestamps[i] * 1000);
+            const dStr = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+            bars.push({ date: dStr, close: Number(c) });
+          }
+        }
+        bars.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+        return bars;
+      }
+
+      async function fetchBacktestBars(symbol, rangeKey) {
+        const yahooRange = rangeKey === '5y' ? '10y' : rangeKey === '2y' ? '5y' : rangeKey === '1y' ? '2y' : '10y';
+        const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${yahooRange}&interval=1d`;
+        const proxies = [
+          `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+        ];
+        let lastErr = null;
+        for (const url of proxies) {
+          try {
+            const res = await fetchWithTimeout(url, 10000);
+            if (!res || !res.ok) throw new Error(`HTTP ${res ? res.status : 'ERR'}`);
+            const json = await res.json();
+            const bars = parseYahooFullBars(json);
+            if (bars.length > 50) return bars;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error('일봉 데이터를 불러오지 못했습니다.');
+      }
+
+      function computeRsiSeries(closes, period = 14) {
+        const rsis = new Array(closes.length).fill(50);
+        if (closes.length <= period) return rsis;
+        let avgGain = 0;
+        let avgLoss = 0;
+        for (let i = 1; i <= period; i++) {
+          const d = closes[i] - closes[i - 1];
+          if (d >= 0) avgGain += d; else avgLoss += -d;
+        }
+        avgGain /= period;
+        avgLoss /= period;
+        rsis[period] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+        for (let i = period + 1; i < closes.length; i++) {
+          const d = closes[i] - closes[i - 1];
+          const gain = d > 0 ? d : 0;
+          const loss = d < 0 ? -d : 0;
+          avgGain = (avgGain * (period - 1) + gain) / period;
+          avgLoss = (avgLoss * (period - 1) + loss) / period;
+          rsis[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+        }
+        return rsis;
+      }
+
+      function drawBacktestChart(series) {
+        const svg = document.getElementById('bt-svg');
+        const eqPath = document.getElementById('bt-svg-eq');
+        const bhPath = document.getElementById('bt-svg-bh');
+        const areaPath = document.getElementById('bt-svg-area');
+        const grid = document.getElementById('bt-svg-grid');
+        if (!svg || !series || series.length < 2) return;
+
+        const W = 920, H = 230, padL = 72, padR = 20, padT = 16, padB = 28;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+
+        const vals = series.flatMap((p) => [p.eq, p.bh]);
+        let minV = Math.min(...vals);
+        let maxV = Math.max(...vals);
+        if (maxV <= minV) maxV = minV + 1;
+        const margin = (maxV - minV) * 0.08;
+        minV = Math.max(0, minV - margin);
+        maxV += margin;
+
+        const xOf = (i) => padL + (i / (series.length - 1)) * innerW;
+        const yOf = (v) => padT + (1 - (v - minV) / (maxV - minV)) * innerH;
+
+        let dEq = '';
+        let dBh = '';
+        series.forEach((p, i) => {
+          const x = xOf(i).toFixed(1);
+          dEq += (i === 0 ? `M${x},${yOf(p.eq).toFixed(1)}` : ` L${x},${yOf(p.eq).toFixed(1)}`);
+          dBh += (i === 0 ? `M${x},${yOf(p.bh).toFixed(1)}` : ` L${x},${yOf(p.bh).toFixed(1)}`);
+        });
+
+        eqPath.setAttribute('d', dEq);
+        bhPath.setAttribute('d', dBh);
+        areaPath.setAttribute('d', `${dEq} L${xOf(series.length - 1).toFixed(1)},${H - padB} L${xOf(0).toFixed(1)},${H - padB} Z`);
+
+        grid.innerHTML = '';
+        for (let i = 0; i <= 4; i++) {
+          const v = minV + ((maxV - minV) * i) / 4;
+          const y = yOf(v).toFixed(1);
+          grid.innerHTML += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+          grid.innerHTML += `<text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#64748b" font-size="11">${Math.round(v / 10000).toLocaleString('ko-KR')}만</text>`;
+        }
+
+        lastBtSeries = series;
+        svg.onmousemove = (ev) => {
+          const rect = svg.getBoundingClientRect();
+          const relX = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+          const idx = Math.round(relX * (lastBtSeries.length - 1));
+          const pt = lastBtSeries[idx];
+          if (!pt) return;
+          const tip = document.getElementById('bt-chart-tooltip');
+          tip.style.display = 'block';
+          tip.textContent = `${pt.date} · 전략 ${fmtKrw(pt.eq)} / 단순보유 ${fmtKrw(pt.bh)}`;
+        };
+        svg.onmouseleave = () => {
+          const tip = document.getElementById('bt-chart-tooltip');
+          if (tip) tip.style.display = 'none';
+        };
+      }
+
+      async function runBacktest() {
+        const runBtn = document.getElementById('btn-bt-run');
+        const statusEl = document.getElementById('bt-status');
+        const selTicker = document.getElementById('bt-ticker').value;
+        const strategyKey = document.getElementById('bt-strategy').value;
+        const rangeKey = document.getElementById('bt-range').value;
+        const capital = Math.max(100000, parseKrwCommaInput(document.getElementById('bt-capital').value, false) || 10000000);
+        const initRatio = Math.max(0, Math.min(100, numOr(document.getElementById('bt-init-ratio').value, 70))) / 100;
+        const feeRate = Math.max(0, numOr(document.getElementById('bt-fee-bps').value, 0.07)) / 100;
+        const fx = Math.max(500, numOr(state.fx, 1400));
+
+        const strategyNames = {
+          TACTICAL7030: '전술적 70:30 확장형',
+          LAOER_INF: '라오어 무한매수법 (40분할)',
+          LAOER_VR: '라오어 VR (밸류 리밸런싱)',
+          MA200_SWITCH: '200일선 추세추종 스위칭',
+          REBAL_7030: '70:30 정적 리밸런싱'
+        };
+        const strategyName = strategyNames[strategyKey] || strategyKey;
+        document.getElementById('bt-legend-label').textContent = strategyName;
+        document.getElementById('bt-chart-sub').textContent = `파란 실선: ${strategyName} · 회색 점선: 100% 단순 보유`;
+
+        const symbol = selTicker === 'CUSTOM'
+          ? (String(state.customTicker || '').trim().toUpperCase() || 'TQQQ')
+          : selTicker;
+
+        runBtn.disabled = true;
+        statusEl.value = `${symbol} 일봉 데이터 조회 중...`;
+
+        try {
+          const customStart = document.getElementById('bt-start-date').value;
+          const customEnd = document.getElementById('bt-end-date').value;
+          const bars = await fetchBacktestBars(symbol, rangeKey);
+          const closes = bars.map((b) => b.close);
+          const rsis = computeRsiSeries(closes, 14);
+
+          let startIdx = 0;
+          let endIdx = bars.length - 1;
+          if (rangeKey === 'custom' && customStart) {
+            const idx = bars.findIndex((b) => b.date >= customStart);
+            startIdx = idx >= 0 ? idx : 0;
+            if (customEnd) {
+              for (let i = bars.length - 1; i >= startIdx; i--) {
+                if (bars[i].date <= customEnd) { endIdx = i; break; }
+              }
+            }
+          } else {
+            const need = rangeKey === '1y' ? 250 : rangeKey === '2y' ? 500 : 1250;
+            startIdx = Math.max(0, bars.length - need);
+          }
+
+          if (endIdx <= startIdx + 5) throw new Error('선택한 기간의 거래일 데이터가 부족합니다.');
+
+          const firstPrice = closes[startIdx];
+          let shares = 0;
+          let cash = capital;
+          let nextDayCash = 0;
+          let avgCost = 0;
+          let vrValue = capital * initRatio;
+          const infSplits = 40;
+          let infCycleCash = capital;
+          let infUnitKrw = capital / infSplits;
+
+          if (strategyKey === 'LAOER_INF') {
+            shares = 0;
+            cash = capital;
+          } else if (strategyKey === 'MA200_SWITCH') {
+            const s200Init = closes.slice(Math.max(0, startIdx - 199), startIdx + 1);
+            const ma200Init = s200Init.length >= 100 ? s200Init.reduce((a, b) => a + b, 0) / s200Init.length : 0;
+            if (ma200Init === 0 || firstPrice >= ma200Init) {
+              shares = Math.floor((capital / fx) / firstPrice);
+              cash = capital - (shares * firstPrice * fx);
+              avgCost = firstPrice;
+            }
+          } else {
+            shares = Math.floor(((capital * initRatio) / fx) / firstPrice);
+            cash = capital - (shares * firstPrice * fx);
+            avgCost = shares > 0 ? firstPrice : 0;
+          }
+
+          const bhShares = (capital / fx) / firstPrice;
+          let peakEq = capital, maxMdd = 0;
+          let peakBh = capital, maxBhMdd = 0;
+          let buyCount = 0, sellCount = 0;
+
+          const series = [];
+          const tradeLogs = [];
+
+          for (let i = startIdx; i <= endIdx; i++) {
+            cash += nextDayCash;
+            nextDayCash = 0;
+
+            const price = closes[i];
+            const prevClose = i > 0 ? closes[i - 1] : price;
+            const prev2Close = i > 1 ? closes[i - 2] : prevClose;
+            const step = i - startIdx;
+
+            const s20 = closes.slice(Math.max(0, i - 19), i + 1);
+            const mean20 = s20.reduce((a, b) => a + b, 0) / s20.length;
+            const var20 = s20.length > 1 ? s20.reduce((a, v) => a + Math.pow(v - mean20, 2), 0) / (s20.length - 1) : 0;
+            const sd20 = Math.sqrt(var20);
+            const bbUp = mean20 + 2 * sd20;
+            const bbLo = Math.max(0.01, mean20 - 2 * sd20);
+
+            const s50 = closes.slice(Math.max(0, i - 49), i + 1);
+            const ma50 = s50.reduce((a, b) => a + b, 0) / s50.length;
+            const s200 = closes.slice(Math.max(0, i - 199), i + 1);
+            const ma200 = s200.length >= 100 ? s200.reduce((a, b) => a + b, 0) / s200.length : 0;
+
+            const execTrade = (side, qty, label) => {
+              const q = Math.floor(qty);
+              if (q <= 0) return;
+              if (side === 'SELL') {
+                const sellQ = Math.min(shares, q);
+                if (sellQ <= 0) return;
+                const g = sellQ * price * fx;
+                const f = Math.round(g * feeRate);
+                shares -= sellQ;
+                nextDayCash += Math.max(0, g - f);
+                if (shares === 0) avgCost = 0;
+                sellCount += 1;
+                const postEq = cash + nextDayCash + shares * price * fx;
+                tradeLogs.push({ date: bars[i].date, side: 'SELL', label, price, qty: sellQ, feeKrw: f, ratio: postEq > 0 ? ((shares * price * fx) / postEq) * 100 : 0, eq: postEq });
+              } else {
+                const grossKrw = q * price * fx;
+                const feeKrw = Math.round(grossKrw * feeRate);
+                if (grossKrw + feeKrw > cash) return;
+                const prevVal = shares * avgCost;
+                shares += q;
+                avgCost = shares > 0 ? (prevVal + q * price) / shares : price;
+                cash -= (grossKrw + feeKrw);
+                buyCount += 1;
+                const postEq = cash + nextDayCash + shares * price * fx;
+                tradeLogs.push({ date: bars[i].date, side: 'BUY', label, price, qty: q, feeKrw, ratio: postEq > 0 ? ((shares * price * fx) / postEq) * 100 : 0, eq: postEq });
+              }
+            };
+
+            if (strategyKey === 'TACTICAL7030') {
+              const simState = Object.assign({}, state, {
+                cash,
+                nextDayCash,
+                shares,
+                avgCost,
+                fx,
+                prevClose,
+                prev2Close,
+                bbUp,
+                bbLo,
+                ma50,
+                ma200,
+                rsi: rsis[i],
+                soldToday: false,
+                hasUnfilledSell: false
+              });
+              const res = calculateStrategy(simState, price);
+              if (res.sellShares > 0) execTrade('SELL', res.sellShares, res.shortText);
+              else if (res.buyShares > 0) execTrade('BUY', res.buyShares, res.shortText);
+            } else if (strategyKey === 'LAOER_INF') {
+              if (shares === 0) {
+                infCycleCash = cash;
+                infUnitKrw = infCycleCash / infSplits;
+                execTrade('BUY', Math.floor((infUnitKrw / fx) / price), '무매 신규 1회차');
+              } else if (avgCost > 0 && price >= avgCost * 1.10) {
+                execTrade('SELL', shares, '무매 +10% 전량익절');
+              } else if (cash >= price * fx) {
+                const budget = price <= avgCost ? infUnitKrw : infUnitKrw * 0.5;
+                execTrade('BUY', Math.floor((Math.min(cash, budget) / fx) / price), price <= avgCost ? '무매 평단이하 1회분' : '무매 평단위 0.5회분');
+              }
+            } else if (strategyKey === 'LAOER_VR') {
+              if (step > 0 && step % 10 === 0) {
+                const curEval = shares * price * fx;
+                vrValue = vrValue + cash / 10;
+                const minBand = vrValue * 0.85;
+                const maxBand = vrValue * 1.15;
+                if (curEval < minBand) execTrade('BUY', (Math.min(cash, minBand - curEval) / fx) / price, 'VR 하단밴드 매수');
+                else if (curEval > maxBand) execTrade('SELL', ((curEval - maxBand) / fx) / price, 'VR 상단밴드 매도');
+              }
+            } else if (strategyKey === 'MA200_SWITCH') {
+              if (ma200 > 0) {
+                if (price >= ma200 && shares === 0) execTrade('BUY', (cash / fx) / price, '200일선 상회 진입');
+                else if (price < ma200 && shares > 0) execTrade('SELL', shares, '200일선 하회 전량매도');
+              }
+            } else if (strategyKey === 'REBAL_7030') {
+              const curEval = shares * price * fx;
+              const totEq = cash + curEval;
+              const ratio = totEq > 0 ? curEval / totEq : 0;
+              if (ratio > 0.80) execTrade('SELL', ((curEval - totEq * 0.70) / fx) / price, '70:30 리밸 매도');
+              else if (ratio < 0.60) execTrade('BUY', (Math.min(cash, totEq * 0.70 - curEval) / fx) / price, '70:30 리밸 매수');
+            }
+
+            const eq = cash + nextDayCash + shares * price * fx;
+            const bh = bhShares * price * fx;
+            if (eq > peakEq) peakEq = eq;
+            maxMdd = Math.min(maxMdd, (eq - peakEq) / peakEq);
+            if (bh > peakBh) peakBh = bh;
+            maxBhMdd = Math.min(maxBhMdd, (bh - peakBh) / peakBh);
+            series.push({ date: bars[i].date, eq, bh });
+          }
+
+          const lastPt = series[series.length - 1];
+          const retPct = ((lastPt.eq - capital) / capital) * 100;
+          const bhRetPct = ((lastPt.bh - capital) / capital) * 100;
+          const fmtPct = (v) => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
+          const endRatio = lastPt.eq > 0 ? ((shares * closes[endIdx] * fx) / lastPt.eq) * 100 : 0;
+
+          document.getElementById('bt-period-badge').textContent = `${strategyName} · ${series[0].date} ~ ${lastPt.date} (${series.length}거래일)`;
+          document.getElementById('bt-kpi-eq').textContent = fmtKrw(lastPt.eq);
+          document.getElementById('bt-kpi-ret').textContent = `수익률 ${fmtPct(retPct)}`;
+          document.getElementById('bt-kpi-bh').textContent = fmtKrw(lastPt.bh);
+          document.getElementById('bt-kpi-bh-ret').textContent = `수익률 ${fmtPct(bhRetPct)}`;
+          document.getElementById('bt-kpi-mdd').textContent = `${(maxMdd * 100).toFixed(2)}%`;
+          document.getElementById('bt-kpi-bh-mdd').textContent = `단순 보유 MDD ${(maxBhMdd * 100).toFixed(2)}%`;
+          document.getElementById('bt-kpi-trades').textContent = `매수 ${buyCount} / 매도 ${sellCount}`;
+          document.getElementById('bt-kpi-endratio').textContent = `종료 주식 비중 ${endRatio.toFixed(1)}%`;
+
+          drawBacktestChart(series);
+
+          const tbody = document.getElementById('bt-log-tbody');
+          const shown = tradeLogs.slice(-120).reverse();
+          if (!shown.length) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:18px;">해당 기간에 발생한 매매 신호가 없습니다.</td></tr>';
+          } else {
+            tbody.innerHTML = shown.map((log) => {
+              const badge = log.side === 'BUY'
+                ? '<span class="badge badge-danger" style="font-size:10.5px; padding:2px 6px;">매수</span>'
+                : '<span class="badge badge-sell" style="font-size:10.5px; padding:2px 6px;">매도</span>';
+              return `<tr>
+                <td class="tabular">${log.date}</td>
+                <td>${badge}</td>
+                <td>${log.label}</td>
+                <td class="text-right tabular">${fmtUsd(log.price)}</td>
+                <td class="text-right tabular">${log.qty}주</td>
+                <td class="text-right tabular">${fmtKrw(log.feeKrw)}</td>
+                <td class="text-right tabular">${log.ratio.toFixed(1)}%</td>
+                <td class="text-right tabular" style="font-weight:800; color:var(--primary);">${fmtKrw(log.eq)}</td>
+              </tr>`;
+            }).join('');
+          }
+
+          statusEl.value = `완료: ${symbol} · ${strategyName} (${series.length}거래일 시뮬레이션 성공)`;
+        } catch (err) {
+          statusEl.value = `오류: ${err && err.message ? err.message : err}`;
+          showToast('백테스트 조회 중 오류가 발생했습니다.');
+        } finally {
+          runBtn.disabled = false;
+        }
       }
 
       function syncInputsFromState(forceOverrideFocused) {
@@ -3470,6 +4018,7 @@
 
         const tSimple = document.getElementById('tab-simple');
         const tDetail = document.getElementById('tab-detail');
+        const tBt = document.getElementById('tab-backtest');
         if (tSimple) {
           tSimple.addEventListener('click', () => {
             state.activeTab = 'simple';
@@ -3483,6 +4032,31 @@
             saveState(false);
             applyFolderTab();
           });
+        }
+        if (tBt) {
+          tBt.addEventListener('click', () => {
+            state.activeTab = 'backtest';
+            saveState(false);
+            applyFolderTab();
+          });
+        }
+
+        const btRangeEl = document.getElementById('bt-range');
+        if (btRangeEl) {
+          btRangeEl.addEventListener('change', (e) => {
+            const wrap = document.getElementById('bt-custom-date-wrap');
+            if (wrap) wrap.style.display = e.target.value === 'custom' ? 'grid' : 'none';
+          });
+        }
+        const btCapEl = document.getElementById('bt-capital');
+        if (btCapEl) {
+          btCapEl.addEventListener('blur', (e) => {
+            e.target.value = formatKrwCommaInput(e.target.value, false) || '10,000,000';
+          });
+        }
+        const btRunBtn = document.getElementById('btn-bt-run');
+        if (btRunBtn) {
+          btRunBtn.addEventListener('click', runBacktest);
         }
 
         const refDateEl = document.getElementById('in-ref-date');
@@ -3948,8 +4522,18 @@
 
         window.addEventListener('resize', () => {
           if (latestCalc) renderChart(latestCalc);
+          if (lastBtSeries && lastBtSeries.length > 1) drawBacktestChart(lastBtSeries);
         });
       }
+
+      // 백테스트 직접 지정 기본 날짜 세팅
+      const today = new Date();
+      const yearAgo = new Date(today);
+      yearAgo.setFullYear(today.getFullYear() - 1);
+      const btStartEl = document.getElementById('bt-start-date');
+      const btEndEl = document.getElementById('bt-end-date');
+      if (btStartEl) btStartEl.value = getLocalDateStr(yearAgo);
+      if (btEndEl) btEndEl.value = getLocalDateStr(today);
 
       syncInputsFromState(true);
       updateExecFeeLabel();
