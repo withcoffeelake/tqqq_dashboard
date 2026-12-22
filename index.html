@@ -2404,7 +2404,7 @@
 
       async function fetchWithTimeout(url, timeoutMs) {
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 6000) : null;
+        const timer = controller ? setTimeout(() => controller.abort(new Error('요청 시간 초과')), timeoutMs || 6000) : null;
         try {
           return await fetch(url, controller ? { signal: controller.signal } : undefined);
         } finally {
@@ -2444,7 +2444,7 @@
           }
         }
         bars.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-        const filtered = bars.filter((b) => b.date <= refDate);
+        const filtered = refDate ? bars.filter((b) => b.date <= refDate) : bars;
         return filtered.length >= 3 ? filtered : bars;
       }
 
@@ -2465,13 +2465,13 @@
           }
         }
         bars.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-        const filtered = bars.filter((b) => b.date <= refDate);
+        const filtered = refDate ? bars.filter((b) => b.date <= refDate) : bars;
         const targetBars = filtered.length >= 3 ? filtered : bars;
         if (targetBars.length < 3) throw new Error('일봉 데이터 부족');
 
         const meta = r.meta || {};
         const regPrice = Number(meta.regularMarketPrice);
-        const livePrice = Number.isFinite(regPrice) && regPrice > 0 && refDate >= targetBars[0].date
+        const livePrice = Number.isFinite(regPrice) && regPrice > 0 && (!refDate || refDate >= targetBars[0].date)
           ? roundCent(regPrice)
           : null;
 
@@ -2959,23 +2959,45 @@
       async function fetchBacktestBars(symbol, rangeKey) {
         const yahooRange = rangeKey === '5y' ? '10y' : rangeKey === '2y' ? '5y' : rangeKey === '1y' ? '2y' : '10y';
         const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${yahooRange}&interval=1d`;
-        const proxies = [
-          `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
-        ];
-        let lastErr = null;
-        for (const url of proxies) {
-          try {
-            const res = await fetchWithTimeout(url, 10000);
-            if (!res || !res.ok) throw new Error(`HTTP ${res ? res.status : 'ERR'}`);
+        const stooqDirectUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(symbol.toLowerCase() + '.us')}&i=d`;
+
+        const candidates = [
+          async () => {
+            const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 14000);
+            if (!res || !res.ok) throw new Error(`allorigins HTTP ${res ? res.status : 'ERR'}`);
+            const wrap = await res.json();
+            const parsed = JSON.parse(String(wrap.contents || '{}'));
+            const bars = parseYahooFullBars(parsed);
+            if (bars.length <= 50) throw new Error('Yahoo 일봉 부족');
+            return bars;
+          },
+          async () => {
+            const res = await fetchWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, 14000);
+            if (!res || !res.ok) throw new Error(`corsproxy HTTP ${res ? res.status : 'ERR'}`);
             const json = await res.json();
             const bars = parseYahooFullBars(json);
-            if (bars.length > 50) return bars;
-          } catch (err) {
-            lastErr = err;
+            if (bars.length <= 50) throw new Error('Yahoo 일봉 부족');
+            return bars;
+          },
+          async () => {
+            const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(stooqDirectUrl)}`, 14000);
+            if (!res || !res.ok) throw new Error(`stooq HTTP ${res ? res.status : 'ERR'}`);
+            const wrap = await res.json();
+            const bars = parseStooqCsvBars(wrap.contents || '', '').reverse();
+            if (bars.length <= 50) throw new Error('Stooq 일봉 부족');
+            return bars;
+          },
+          async () => {
+            const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(stooqDirectUrl)}`, 14000);
+            if (!res || !res.ok) throw new Error(`codetabs HTTP ${res ? res.status : 'ERR'}`);
+            const text = await res.text();
+            const bars = parseStooqCsvBars(text, '').reverse();
+            if (bars.length <= 50) throw new Error('Stooq 일봉 부족');
+            return bars;
           }
-        }
-        throw lastErr || new Error('일봉 데이터를 불러오지 못했습니다.');
+        ];
+
+        return firstFulfilled(candidates.map((fn) => fn()));
       }
 
       function computeRsiSeries(closes, period = 14) {
@@ -3088,7 +3110,7 @@
           : selTicker;
 
         runBtn.disabled = true;
-        statusEl.value = `${symbol} 일봉 데이터 조회 중...`;
+        statusEl.value = `${symbol} 일봉 데이터 조회 중... (최대 14초 소요)`;
 
         try {
           const customStart = document.getElementById('bt-start-date').value;
@@ -3302,8 +3324,9 @@
 
           statusEl.value = `완료: ${symbol} · ${strategyName} (${series.length}거래일 시뮬레이션 성공)`;
         } catch (err) {
-          statusEl.value = `오류: ${err && err.message ? err.message : err}`;
-          showToast('백테스트 조회 중 오류가 발생했습니다.');
+          const reason = err && err.message ? err.message : String(err || '조회 실패');
+          statusEl.value = `오류: ${reason} (외부 시세 프록시 지연 — 잠시 후 다시 실행해 주세요)`;
+          showToast('백테스트 시세 조회가 지연되었습니다. 잠시 후 다시 시도해 주세요.');
         } finally {
           runBtn.disabled = false;
         }
@@ -4526,7 +4549,6 @@
         });
       }
 
-      // 백테스트 직접 지정 기본 날짜 세팅
       const today = new Date();
       const yearAgo = new Date(today);
       yearAgo.setFullYear(today.getFullYear() - 1);
